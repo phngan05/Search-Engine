@@ -1,0 +1,5 @@
+pandas>=2.0
+numpy>=1.24
+elasticsearch>=8.15,<9
+# uncomment pyspark if using for preprocessing
+# pyspark>=3.5

@@ -1,0 +1,144 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "refresh_interval": "30s",
+    "index": {
+      "similarity": {
+        "bm25_title":   { "type": "BM25", "k1": 1.2, "b": 0.3 },
+        "bm25_summary": { "type": "BM25", "k1": 1.5, "b": 0.75 }
+      }
+    },
+    "analysis": {
+      "char_filter": {
+        "latex_cleanup": {
+          "type": "pattern_replace",
+          "pattern": "\\\\[a-zA-Z]+|[\\$\\{\\}\\^_]",
+          "replacement": " "
+        }
+      },
+      "filter": {
+        "english_possessive": { "type": "stemmer", "language": "possessive_english" },
+        "english_stop":       { "type": "stop", "stopwords": "_english_" },
+        "sci_boilerplate_stop": {
+          "type": "stop",
+          "stopwords": ["paper", "propose", "proposed", "present", "presents", "abstract",
+                        "article", "herein", "thus", "also", "however", "show", "shown",
+                        "can", "may", "via", "using", "use", "used", "within", "among"]
+        },
+        "english_stemmer": { "type": "stemmer", "language": "english" },
+        "sci_synonyms": {
+          "type": "synonym_graph",
+          "lenient": true,
+          "synonyms": [
+            "ml, machine learning",
+            "dl, deep learning",
+            "nlp, natural language processing",
+            "cnn, convolutional neural network, convolutional neural networks",
+            "rnn, recurrent neural network, recurrent neural networks",
+            "gan, generative adversarial network, generative adversarial networks",
+            "llm, llms, large language model, large language models",
+            "rl, reinforcement learning",
+            "gnn, graph neural network, graph neural networks",
+            "cv, computer vision",
+            "svm, support vector machine, support vector machines",
+            "qft, quantum field theory",
+            "pde, partial differential equation, partial differential equations"
+          ]
+        },
+        "autocomplete_edge": { "type": "edge_ngram", "min_gram": 2, "max_gram": 15 }
+      },
+      "analyzer": {
+        "sci_english_index": {
+          "type": "custom",
+          "char_filter": ["html_strip", "latex_cleanup"],
+          "tokenizer": "standard",
+          "filter": ["lowercase", "asciifolding", "english_possessive",
+                     "english_stop", "sci_boilerplate_stop", "english_stemmer"]
+        },
+        "sci_english_search": {
+          "type": "custom",
+          "char_filter": ["html_strip", "latex_cleanup"],
+          "tokenizer": "standard",
+          "filter": ["lowercase", "asciifolding", "english_possessive",
+                     "english_stop", "sci_boilerplate_stop", "sci_synonyms", "english_stemmer"]
+        },
+        "sci_exact": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["lowercase", "asciifolding"]
+        },
+        "name_analyzer": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["lowercase", "asciifolding"]
+        },
+        "autocomplete_index": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["lowercase", "asciifolding", "autocomplete_edge"]
+        },
+        "autocomplete_search": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["lowercase", "asciifolding"]
+        }
+      },
+      "normalizer": {
+        "lowercase_norm": { "type": "custom", "filter": ["lowercase", "asciifolding"] }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "id": { "type": "keyword" },
+      "title": {
+        "type": "text",
+        "analyzer": "sci_english_index",
+        "search_analyzer": "sci_english_search",
+        "similarity": "bm25_title",
+        "fields": {
+          "exact":   { "type": "text", "analyzer": "sci_exact", "similarity": "bm25_title" },
+          "suggest": { "type": "text", "analyzer": "autocomplete_index",
+                       "search_analyzer": "autocomplete_search" },
+          "raw":     { "type": "keyword", "ignore_above": 512, "normalizer": "lowercase_norm" }
+        }
+      },
+      "summary": {
+        "type": "text",
+        "analyzer": "sci_english_index",
+        "search_analyzer": "sci_english_search",
+        "similarity": "bm25_summary",
+        "index_options": "offsets",
+        "fields": {
+          "exact": { "type": "text", "analyzer": "sci_exact", "similarity": "bm25_summary" }
+        }
+      },
+      "category": {
+        "type": "text",
+        "analyzer": "sci_exact",
+        "fields": { "raw": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "category_code":    { "type": "keyword", "normalizer": "lowercase_norm" },
+      "primary_category": { "type": "keyword", "normalizer": "lowercase_norm" },
+      "published_date": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time" },
+      "updated_date":   { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time" },
+      "published_year": { "type": "short" },
+      "authors": {
+        "type": "text",
+        "analyzer": "name_analyzer",
+        "position_increment_gap": 100,
+        "fields": { "raw": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "first_author": {
+        "type": "text",
+        "analyzer": "name_analyzer",
+        "fields": { "raw": { "type": "keyword", "ignore_above": 256 } }
+      },
+      "author_count":       { "type": "short" },
+      "summary_word_count": { "type": "integer" },
+      "title_word_count":   { "type": "short" }
+    }
+  }
+}
