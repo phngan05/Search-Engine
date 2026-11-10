@@ -1,15 +1,15 @@
 # arXiv Search Engine
 
-A high-performance, full-text search engine built specifically for scientific research papers on arXiv. This system leverages PySpark for scalable data preprocessing and automated ETL pipelines, Elasticsearch & Lucene for advanced full-text search, BM25 scoring, and domain-specific text analysis, FastAPI for the backend service, and Next.js for the modern frontend user interface.
+A high-performance, full-text search engine built specifically for scientific research papers on arXiv. This system uses a streaming Python data pipeline for scalable preprocessing and automated ETL, Elasticsearch & Lucene for advanced full-text search, BM25 scoring, and domain-specific text analysis, FastAPI for the backend service, and Next.js for the modern frontend user interface.
 
 ---
 
 ## Objectives
 
-- **Scalable Data Pipeline:** Process, clean, and enrich large volumes of metadata from arXiv scientific papers using PySpark and Pandas.
+- **Scalable Data Pipeline:** Stream, clean, and enrich arXiv scientific paper metadata from CSV and JSONL sources.
 - **Advanced Text Processing:** Tailor Elasticsearch analyzers to handle scientific notation, LaTeX formulas, scientific stop-words, and domain-specific AI/CS acronyms/synonyms.
-- **Optimized Search & Retrieval:** Implement BM25 relevance scoring, multi-field matching, phrase queries, fuzzy matching, dynamic date/category filtering, auto-completion, and similarity recommendations ("More Like This").
-- **End-to-End System:** Deliver a production-ready application architecture containerized with Docker and Docker Compose.
+- **Optimized Search & Retrieval:** Provide BM25 relevance scoring, multi-field matching, fuzzy matching, date/category/abstract-length filtering, and autocomplete suggestions.
+- **End-to-End System:** Deliver a full-stack application architecture containerized with Docker and Docker Compose.
 
 ---
 
@@ -40,56 +40,49 @@ This project utilizes the **arXiv Scientific Research Papers Dataset** available
 
 ```text
 arxiv-search-engine/
-├── .github/
-│   └── workflows/
-│       └── ci.yml
 ├── data/
 │   ├── raw/
-│   └── processed/
+│   ├── processed/
+│   └── sample.jsonl
 ├── data_pipeline/
 │   ├── notebooks/
 │   ├── src/
 │   │   ├── __init__.py
-│   │   ├── preprocess.py
-│   │   └── indexer.py
+│   │   ├── download.py
+│   │   ├── index.py
+│   │   └── preprocess.py
 │   ├── requirements.txt
 │   └── Dockerfile
 ├── elasticsearch/
 │   ├── mappings/
-│   │   └── paper_index.json 
+│   │   └── paper_index.json
 │   └── kibana/
-│       └── dashboards.json
+│       ├── dashboard.ndjson
+│       ├── generate.py
+│       └── setup.py
 ├── backend/
 │   ├── app/
 │   │   ├── __init__.py
-│   │   ├── main.py 
+│   │   ├── main.py
 │   │   ├── core/
-│   │   │   ├── config.py
-│   │   │   └── es_client.py
-│   │   ├── api/
-│   │   │   └── v1/
-│   │   │       ├── endpoints/
-│   │   │       │   ├── search.py
-│   │   │       │   └── papers.py
-│   │   │       └── router.py
+│   │   │   └── config.py
 │   │   ├── schemas/
 │   │   │   └── paper.py
 │   │   └── services/
-│   │       └── search_service.py
+│   │       ├── query.py
+│   │       └── search.py
 │   ├── requirements.txt
+│   ├── requirements-lock.txt
 │   └── Dockerfile
 ├── frontend/
-│   ├── components/
 │   ├── app/
-│   ├── services/
-│   │   └── api.ts
-│   └── styles/
+│   ├── components/
+│   ├── lib/
 │   ├── package.json
 │   └── Dockerfile
-├── docs/
-│   ├── images/
-│   ├── architecture_diagram.png 
-│   └── report.pdf
+├── evaluation/
+│   ├── evaluate.py
+│   └── make_fixture_labels.py
 ├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
@@ -104,7 +97,7 @@ arxiv-search-engine/
 
 - Docker and Docker Compose
 - Python 3.10+
-- Node.js 18+ & npm
+- Node.js 20.9+ & npm
 
 ### 1. Clone the Repository
 
@@ -125,18 +118,20 @@ docker compose up -d
 
 #### Process Raw Dataset
 
-Run the PySpark data cleaning pipeline to generate preprocessed NDJSON files:
+Install the pipeline dependencies and normalize the downloaded CSV dataset into validated JSONL records:
 
 ```bash
-python data_pipeline/src/preprocess.py --input data/raw/arxiv_papers.csv --output data/processed --sample-frac 0.2
+pip install -r data_pipeline/requirements.txt
+python -m data_pipeline.src.download
+python -m data_pipeline.src.preprocess data/raw/arXiv_scientific_dataset.csv data/processed/arxiv_clean.jsonl
 ```
 
 #### Create Index Schema and Ingest Data
 
-Create the Elasticsearch index mapping and bulk load processed paper records:
+Recreate the configured index with its mapping and bulk load the processed records:
 
 ```bash
-python data_pipeline/src/indexer.py --file data/processed/arxiv_clean.ndjson --recreate
+python -m data_pipeline.src.index data/processed/arxiv_clean.jsonl --recreate
 ```
 
 ---
