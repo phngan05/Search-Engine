@@ -38,15 +38,15 @@ export default function Guide() {
           </section>
           <section>
             <h2>Về dữ liệu và giới hạn</h2>
-            <p className="gap-2">
+            <p className="flex items-center gap-2">
               <span> Nguồn dữ liệu: </span>
-              <Link 
-              href="/https://www.kaggle.com/datasets/sumitm004/arxiv-scientific-research-papers-dataset"
+              <a 
+              href="https://www.kaggle.com/datasets/sumitm004/arxiv-scientific-research-papers-dataset"
               target="_blank"
               rel="noopener noreferrer"
               > 
                arXiv Scientific Research Papers Dataset.
-              </Link>
+              </a>
             </p>
             <p>Bộ dữ liệu này không bao gồm toàn bộ các bài báo khoa học trên nền tảng arXiv. Bộ dữ liệu này chỉ là một tuyển tập các bài báo nghiên cứu được chọn lọc từ arXiv, bao gồm nhiều lĩnh vực khoa học khác nhau như Trí tuệ nhân tạo, Học máy, khoa học máy tính, toán học và nhiều lĩnh vực khác.</p>
           </section>
