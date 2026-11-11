@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { SubmitEvent, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import Icon from "./Icon";
 
@@ -36,7 +36,7 @@ export default function SearchBar({ query, onSearch }: { query: string; onSearch
     onSearch(value.trim());
   }
 
-  function onSubmit(event: FormEvent) {
+  function onSubmit(event: SubmitEvent) {
     event.preventDefault();
     submit(open && active >= 0 && active < suggestions.length ? suggestions[active] : draft);
   }
