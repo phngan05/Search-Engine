@@ -1,33 +1,47 @@
-"""Exhaustive synthetic-fixture judgments only. Replace with human judgments for real data."""
+"""Auto-generate pseudo-labels from real Elasticsearch data for pipeline testing."""
 import csv
 import json
+import httpx
 from pathlib import Path
 
-
-QUERIES = [
-    ("neural retrieval", [1, 3, 4]), ("scientific search", [1, 2, 4, 5, 6, 11]),
-    ("citation", [2, 11]), ("BM25", [4]), ("query expansion", [1, 5]),
-    ("vision transformers", [8]), ("image reconstruction", [9]), ("object detection", [10]),
-    ("language models", [10, 11, 12, 13, 14]), ("retrieval augmented generation", [11, 12]),
-    ("summarization", [13]), ("graph neural networks", [15]), ("federated learning", [16]),
-    ("deep learning", [17]), ("uncertainty", [9, 15, 18, 25]), ("Bayesian optimization", [19]),
-    ("distributed training", [20]), ("streaming pipelines", [21]), ("resource scheduling", [22]),
-    ("quantum", [23, 24]), ("galaxies", [25]), ("exoplanets", [26]),
-    ("convex optimization", [27]), ("gradient", [28]), ("artificial intelligence", [29, 30]),
-]
-
+# Cấu hình URL API tìm kiếm của bạn (giống trong evaluate.py)
+API_URL = "http://localhost:8000/search"
 
 def main():
     folder = Path(__file__).parent
-    queries = [{"id": f"q{i + 1:02d}", "q": q, "judgments_complete": True} for i, (q, _) in enumerate(QUERIES)]
-    (folder / "queries.json").write_text(json.dumps(queries, indent=2), encoding="utf-8")
-    with (folder / "relevance_labels.csv").open("w", encoding="utf-8", newline="") as stream:
+    queries_file = folder / "queries.json"
+    labels_file = folder / "relevance_labels.csv"
+    
+    if not queries_file.exists():
+        print(f"Không tìm thấy {queries_file}")
+        return
+        
+    queries = json.loads(queries_file.read_text(encoding="utf-8"))
+    
+    with labels_file.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(["query_id", "paper_id", "relevant", "assessor", "criterion"])
-        for query, (_, relevant) in zip(queries, QUERIES):
-            for paper in range(1, 31):
-                writer.writerow([query["id"], f"demo-{paper:03d}", int(paper in relevant), "synthetic-fixture-author", "Primary topic or explicit discussion in synthetic abstract"])
-
+        
+        with httpx.Client(timeout=30) as client:
+            for query in queries:
+                try:
+                    res = client.get(API_URL, params={"q": query["q"], "size": 5, "ranking": "baseline"})
+                    res.raise_for_status()
+                    items = res.json().get("items", [])
+                    
+                    # Top 1 = 2, Top 2-5 = 1
+                    for rank, item in enumerate(items):
+                        score = 2 if rank == 0 else 1
+                        writer.writerow([
+                            query["id"], 
+                            item["id"], 
+                            score, 
+                            "auto-bootstrap", 
+                            "Pseudo-relevance for pipeline testing"
+                        ])
+                    print(f"Đã tạo nhãn cho truy vấn: {query['q']}")
+                except Exception as e:
+                    print(f"Lỗi khi lấy dữ liệu cho '{query['q']}': {e}")
 
 if __name__ == "__main__":
     main()

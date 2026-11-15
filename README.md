@@ -108,11 +108,30 @@ cd arxiv-search-engine
 
 ### 2. Infrastructure Setup (Elasticsearch & Kibana)
 
-Start the Elasticsearch cluster and Kibana containers:
+Start the three-node Elasticsearch cluster and Kibana containers:
 
 ```bash
 docker compose up -d
 ```
+
+The cluster uses three master/data/ingest nodes with separate persistent volumes.
+The paper index is configured with three primary shards and one replica, so
+search and storage are distributed across nodes and a node can be lost without
+losing an active shard copy. The API rotates requests across all three nodes and
+tries another node when a node is unreachable. The ingestion pipeline uses
+`es01` as its entry point; Elasticsearch distributes indexed documents across
+the cluster.
+
+Check cluster membership and health:
+
+```bash
+curl http://localhost:9200/_cat/nodes?v
+curl http://localhost:9200/_cluster/health?pretty
+```
+
+Allow Docker at least 6 GB of memory for the Elasticsearch nodes, Kibana, and
+application services. Elasticsearch security is disabled for this local
+development setup; do not expose these ports to an untrusted network.
 
 ### 3. Data Pipeline & Indexing
 

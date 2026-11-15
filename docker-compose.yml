@@ -1,14 +1,54 @@
 services:
-  elasticsearch:
+  es01:
     image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_VERSION:-8.19.0}
     environment:
-      discovery.type: single-node
+      node.name: es01
+      cluster.name: paper-atlas
+      discovery.seed_hosts: es01,es02,es03
+      cluster.initial_master_nodes: es01,es02,es03
+      node.roles: master,data,ingest
       xpack.security.enabled: "false"
       ES_JAVA_OPTS: -Xms${ELASTICSEARCH_HEAP:-512m} -Xmx${ELASTICSEARCH_HEAP:-512m}
     ports: ["127.0.0.1:9200:9200"]
-    volumes: ["es-data:/usr/share/elasticsearch/data"]
+    volumes: ["es01-data:/usr/share/elasticsearch/data"]
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_nodes=3&wait_for_status=green&timeout=5s' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+    mem_limit: 1500m
+
+  es02:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_VERSION:-8.19.0}
+    environment:
+      node.name: es02
+      cluster.name: paper-atlas
+      discovery.seed_hosts: es01,es02,es03
+      cluster.initial_master_nodes: es01,es02,es03
+      node.roles: master,data,ingest
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms${ELASTICSEARCH_HEAP:-512m} -Xmx${ELASTICSEARCH_HEAP:-512m}
+    volumes: ["es02-data:/usr/share/elasticsearch/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_nodes=3&wait_for_status=green&timeout=5s' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+    mem_limit: 1500m
+
+  es03:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_VERSION:-8.19.0}
+    environment:
+      node.name: es03
+      cluster.name: paper-atlas
+      discovery.seed_hosts: es01,es02,es03
+      cluster.initial_master_nodes: es01,es02,es03
+      node.roles: master,data,ingest
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms${ELASTICSEARCH_HEAP:-512m} -Xmx${ELASTICSEARCH_HEAP:-512m}
+    volumes: ["es03-data:/usr/share/elasticsearch/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_nodes=3&wait_for_status=green&timeout=5s' || exit 1"]
       interval: 10s
       timeout: 10s
       retries: 30
@@ -19,10 +59,10 @@ services:
       context: .
       dockerfile: data_pipeline/Dockerfile
     environment:
-      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ELASTICSEARCH_URL: http://es01:9200
       ELASTICSEARCH_INDEX: ${ELASTICSEARCH_INDEX:-papers-v1}
     depends_on:
-      elasticsearch: {condition: service_healthy}
+      es01: {condition: service_healthy}
     command: ["data_pipeline.src.index", "data/sample.jsonl"]
 
   backend:
@@ -30,7 +70,7 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     environment:
-      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ELASTICSEARCH_URL: http://es01:9200,http://es02:9200,http://es03:9200
       ELASTICSEARCH_INDEX: ${ELASTICSEARCH_INDEX:-papers-v1}
       SEARCH_MODE: elasticsearch
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
@@ -59,11 +99,11 @@ services:
   kibana:
     image: docker.elastic.co/kibana/kibana:${ELASTIC_VERSION:-8.19.0}
     environment:
-      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      ELASTICSEARCH_HOSTS: '["http://es01:9200","http://es02:9200","http://es03:9200"]'
       TELEMETRY_ENABLED: "false"
     ports: ["127.0.0.1:5601:5601"]
     depends_on:
-      elasticsearch: {condition: service_healthy}
+      es01: {condition: service_healthy}
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:5601/api/status > /dev/null || exit 1"]
       interval: 15s
@@ -89,11 +129,13 @@ services:
       context: .
       dockerfile: data_pipeline/Dockerfile
     environment:
-      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ELASTICSEARCH_URL: http://es01:9200
       ELASTICSEARCH_INDEX: ${ELASTICSEARCH_INDEX:-papers-v1}
     volumes: ["./data:/workspace/data"]
     depends_on:
-      elasticsearch: {condition: service_healthy}
+      es01: {condition: service_healthy}
 
 volumes:
-  es-data:
+  es01-data:
+  es02-data:
+  es03-data:

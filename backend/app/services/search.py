@@ -22,20 +22,42 @@ class ElasticSearchService:
 
     def __init__(self, settings: Settings):
         self.index = settings.elasticsearch_index
-        self.client = httpx.AsyncClient(base_url=settings.elasticsearch_url, timeout=settings.request_timeout)
+        urls = [url.strip() for url in settings.elasticsearch_url.split(",") if url.strip()]
+        if not urls:
+            raise ValueError("At least one Elasticsearch URL must be configured")
+        self.clients = [
+            httpx.AsyncClient(base_url=url, timeout=settings.request_timeout)
+            for url in urls
+        ]
+        self.next_client = 0
 
     async def close(self):
-        await self.client.aclose()
+        for client in self.clients:
+            await client.aclose()
 
     async def request(self, method: str, path: str, **kwargs):
-        try:
-            response = await self.client.request(method, path, **kwargs)
-            if response.status_code == 404 and "/_doc/" in path:
-                return None
-            response.raise_for_status()
-            return response.json()
-        except (httpx.HTTPError, ValueError) as exc:
-            raise SearchUnavailable("Search service is unavailable. Check Elasticsearch and ingest data.") from exc
+        start = self.next_client
+        self.next_client = (self.next_client + 1) % len(self.clients)
+        last_error = None
+        for offset in range(len(self.clients)):
+            client = self.clients[(start + offset) % len(self.clients)]
+            try:
+                response = await client.request(method, path, **kwargs)
+                if response.status_code == 404 and "/_doc/" in path:
+                    return None
+                response.raise_for_status()
+                return response.json()
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code != 429 and exc.response.status_code < 500:
+                    raise SearchUnavailable(
+                        "Search service is unavailable. Check Elasticsearch and ingest data."
+                    ) from exc
+                last_error = exc
+            except (httpx.HTTPError, ValueError) as exc:
+                last_error = exc
+        raise SearchUnavailable(
+            "Search service is unavailable. Check Elasticsearch and ingest data."
+        ) from last_error
 
     async def healthy(self):
         await self.request("GET", f"/{self.index}/_count")

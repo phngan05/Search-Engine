@@ -32,11 +32,11 @@ def test_match_mode_fuzzy_and_baseline():
 def test_legacy_es_document_id_is_url_encoded():
     async def run():
         service = ElasticSearchService(Settings(_env_file=None))
-        await service.client.aclose()
+        await service.close()
         def handler(request):
             assert b"hep-th%2F9901001" in request.url.raw_path
             return httpx.Response(404, json={"found": False})
-        service.client = httpx.AsyncClient(base_url="http://test", transport=httpx.MockTransport(handler))
+        service.clients = [httpx.AsyncClient(base_url="http://test", transport=httpx.MockTransport(handler))]
         assert await service.paper("hep-th/9901001") is None
         await service.close()
     asyncio.run(run())
