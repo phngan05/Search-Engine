@@ -60,7 +60,7 @@ services:
       dockerfile: data_pipeline/Dockerfile
     environment:
       ELASTICSEARCH_URL: http://es01:9200
-      ELASTICSEARCH_INDEX: ${ELASTICSEARCH_INDEX:-papers-v1}
+      ELASTICSEARCH_INDEX: papers-v1
     depends_on:
       es01: {condition: service_healthy}
     command: ["data_pipeline.src.index", "data/sample.jsonl"]
