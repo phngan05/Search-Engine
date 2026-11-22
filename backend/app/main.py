@@ -40,21 +40,29 @@ def create_app(settings: Settings | None = None, service=None):
         return JSONResponse(status_code=422, content={"error": {"code": "validation_error", "message": "Invalid request parameters",
                             "details": [{"field": ".".join(map(str, e["loc"])), "message": e["msg"]} for e in exc.errors()]}})
 
-    @app.get("/health")
+    @app.get("/health", tags=["system"], summary="Liveness check (503 when Elasticsearch or the index is unreachable)")
     async def health(request: Request):
         await request.app.state.search.healthy()
         return {"status": "ok", "mode": request.app.state.search.mode}
 
-    @app.get("/search", response_model=SearchResponse)
+    @app.get("/search", response_model=SearchResponse, tags=["papers"], summary="Full-text paper search",
+             description="BM25 search over title, summary and authors with pagination, filters and sorting. "
+                         "Matching terms are returned wrapped in <em> in `highlights`.")
     async def search(
-        request: Request, q: str = Query("", max_length=500),
-        page: int = Query(1, ge=1), size: int = Query(10, ge=1, le=100),
-        category_code: Annotated[list[str] | None, Query()] = None,
-        date_from: date | None = None, date_to: date | None = None,
-        min_words: int | None = Query(None, ge=0), max_words: int | None = Query(None, ge=0),
-        sort: Literal["relevance", "newest", "oldest"] = "relevance",
-        mode: Literal["match", "multi_match"] = "multi_match", fuzzy: bool = False,
-        ranking: Literal["baseline", "boosted"] = "boosted",
+        request: Request,
+        q: str = Query("", max_length=500, description="Keywords; empty returns every paper (match_all)"),
+        page: int = Query(1, ge=1, description="1-based page number"),
+        size: int = Query(10, ge=1, le=100, description="Results per page"),
+        category_code: Annotated[list[str] | None, Query(
+            description="Repeatable category filter, e.g. `?category_code=cs.LG&category_code=cs.CV` (OR)")] = None,
+        date_from: date | None = Query(None, description="Published on or after (YYYY-MM-DD)"),
+        date_to: date | None = Query(None, description="Published on or before (YYYY-MM-DD)"),
+        min_words: int | None = Query(None, ge=0, description="Minimum summary_word_count"),
+        max_words: int | None = Query(None, ge=0, description="Maximum summary_word_count"),
+        sort: Literal["relevance", "newest", "oldest"] = Query("relevance", description="Order by BM25 score or published_date"),
+        mode: Literal["match", "multi_match"] = Query("multi_match", description="`match`: summary only; `multi_match`: title, summary, authors"),
+        fuzzy: bool = Query(False, description="Tolerate typos (fuzziness=AUTO)"),
+        ranking: Literal["baseline", "boosted"] = Query("boosted", description="`boosted` weights title matches x3; `baseline` weights fields equally"),
     ):
         if page * size > 10000:
             raise HTTPException(422, "Pagination exceeds the 10,000 result window. Narrow your filters.")
@@ -71,20 +79,25 @@ def create_app(settings: Settings | None = None, service=None):
             sort=sort, mode=mode, fuzzy=fuzzy, ranking=ranking)
         return {**result, "page": page, "size": size, "mode": engine.mode, "took_ms": round((perf_counter() - start) * 1000, 2)}
 
-    @app.get("/papers/{paper_id:path}", response_model=Paper)
+    @app.get("/papers/{paper_id:path}", response_model=Paper, tags=["papers"], summary="Paper details by arXiv ID",
+             description="Accepts both modern (`2305.11627`) and legacy slash IDs (`hep-th/9901001`). 404 when unknown.")
     async def paper(paper_id: str, request: Request):
         result = await request.app.state.search.paper(paper_id)
         if result is None:
             raise HTTPException(404, "Paper not found")
         return result
 
-    @app.get("/categories", response_model=CategoriesResponse)
+    @app.get("/categories", response_model=CategoriesResponse, tags=["papers"], summary="Research categories with paper counts",
+             description="Terms aggregation on category_code, most frequent first, plus the total corpus size.")
     async def categories(request: Request):
         engine = request.app.state.search
         return {**await engine.categories(), "mode": engine.mode}
 
-    @app.get("/suggestions", response_model=SuggestionsResponse)
-    async def suggestions(request: Request, q: str = Query("", max_length=500), limit: int = Query(6, ge=1, le=10)):
+    @app.get("/suggestions", response_model=SuggestionsResponse, tags=["papers"], summary="Autocomplete paper titles",
+             description="Search-as-you-type: every typed word must match a title word, the last one as a prefix.")
+    async def suggestions(request: Request,
+                          q: str = Query("", max_length=500, description="Text typed so far"),
+                          limit: int = Query(6, ge=1, le=10, description="Maximum number of suggestions")):
         return {"items": await request.app.state.search.suggestions(q.strip(), limit) if q.strip() else []}
 
     return app

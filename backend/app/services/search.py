@@ -1,95 +1,111 @@
 import html
-import json
+import logging
 import math
 import re
 from collections import Counter
 from datetime import date
 from difflib import get_close_matches
 
-import httpx
+from elasticsearch import ApiError, AsyncElasticsearch, NotFoundError, TransportError
 
 from ..core.config import CATEGORY_NAMES, Settings
 from ..schemas.paper import Paper
-from .query import build_query
+from .query import build_query, build_suggest_query
+
+logger = logging.getLogger(__name__)
+
+UNAVAILABLE = "Search service is unavailable. Check Elasticsearch and ingest data."
 
 
 class SearchUnavailable(Exception):
-    pass
+    """Raised for any Elasticsearch failure; the API maps it to a sanitized HTTP 503."""
+
+
+def category_entry(bucket: dict) -> dict:
+    """Turn a `category_code` terms bucket into {code, name, count}.
+
+    The keyword normalizer lowercases bucket keys (cs.lg), so the original spelling
+    (cs.LG) and the dataset's category name are read from one sample document.
+    """
+    key = bucket["key"]
+    hits = bucket.get("sample", {}).get("hits", {}).get("hits", [])
+    source = hits[0]["_source"] if hits else {}
+    codes = source.get("category_code", [])
+    code = next((c for c in codes if c.lower() == key), key)
+    name = CATEGORY_NAMES.get(code) or (source.get("category") if len(codes) == 1 else None) or code
+    return {"code": code, "name": name, "count": bucket["doc_count"]}
 
 
 class ElasticSearchService:
+    """Search repository backed by the official async Elasticsearch Python client.
+
+    All cluster nodes are registered in the client's node pool: requests are
+    round-robined across nodes, and a node that fails (connection error, timeout,
+    429/502/503/504) is marked dead and the request is retried on another node.
+    """
     mode = "elasticsearch"
 
-    def __init__(self, settings: Settings):
+    def __init__(self, settings: Settings, client: AsyncElasticsearch | None = None):
         self.index = settings.elasticsearch_index
-        urls = [url.strip() for url in settings.elasticsearch_url.split(",") if url.strip()]
-        if not urls:
+        hosts = settings.elasticsearch_hosts
+        if not hosts:
             raise ValueError("At least one Elasticsearch URL must be configured")
-        self.clients = [
-            httpx.AsyncClient(base_url=url, timeout=settings.request_timeout)
-            for url in urls
-        ]
-        self.next_client = 0
+        self.es = client or AsyncElasticsearch(
+            hosts=hosts,
+            request_timeout=settings.request_timeout,
+            max_retries=settings.elasticsearch_max_retries,
+            retry_on_timeout=True,
+            retry_on_status=(429, 502, 503, 504),
+        )
 
     async def close(self):
-        for client in self.clients:
-            await client.aclose()
+        await self.es.close()
 
-    async def request(self, method: str, path: str, **kwargs):
-        start = self.next_client
-        self.next_client = (self.next_client + 1) % len(self.clients)
-        last_error = None
-        for offset in range(len(self.clients)):
-            client = self.clients[(start + offset) % len(self.clients)]
-            try:
-                response = await client.request(method, path, **kwargs)
-                if response.status_code == 404 and "/_doc/" in path:
-                    return None
-                response.raise_for_status()
-                return response.json()
-            except httpx.HTTPStatusError as exc:
-                if exc.response.status_code != 429 and exc.response.status_code < 500:
-                    raise SearchUnavailable(
-                        "Search service is unavailable. Check Elasticsearch and ingest data."
-                    ) from exc
-                last_error = exc
-            except (httpx.HTTPError, ValueError) as exc:
-                last_error = exc
-        raise SearchUnavailable(
-            "Search service is unavailable. Check Elasticsearch and ingest data."
-        ) from last_error
+    async def _call(self, method, *, allow_missing_doc=False, **kwargs):
+        """Run one client call and return the JSON body; normalize every failure."""
+        try:
+            return (await method(**kwargs)).body
+        except NotFoundError as exc:
+            # A missing document ({"found": false}) is a normal 404; a missing index is an outage.
+            if allow_missing_doc and isinstance(exc.body, dict) and exc.body.get("found") is False:
+                return None
+            logger.warning("Elasticsearch resource not found: %s", exc)
+            raise SearchUnavailable(UNAVAILABLE) from exc
+        except (ApiError, TransportError) as exc:
+            logger.warning("Elasticsearch request failed: %s", exc)
+            raise SearchUnavailable(UNAVAILABLE) from exc
 
     async def healthy(self):
-        await self.request("GET", f"/{self.index}/_count")
+        await self._call(self.es.count, index=self.index)
 
     async def search(self, **params):
-        result = await self.request("POST", f"/{self.index}/_search", json=build_query(**params))
+        body = build_query(**params)
+        body["from_"] = body.pop("from")  # `from` is a Python keyword; the client spells it from_
+        result = await self._call(self.es.search, index=self.index, **body)
         return {"total": result["hits"]["total"]["value"], "engine_took_ms": result["took"],
                 "items": [{**h["_source"], "score": h.get("_score"), "highlights": h.get("highlight", {})}
                           for h in result["hits"]["hits"]]}
 
     async def paper(self, paper_id: str):
-        # Encode legacy arXiv IDs, e.g. hep-th/9901001, as a single ES document ID.
-        from urllib.parse import quote
-        result = await self.request("GET", f"/{self.index}/_doc/{quote(paper_id, safe='')}")
+        # The client URL-encodes the ID, so legacy arXiv IDs such as hep-th/9901001 work.
+        result = await self._call(self.es.get, index=self.index, id=paper_id, allow_missing_doc=True)
         return result["_source"] if result else None
 
     async def categories(self):
-        result = await self.request("POST", f"/{self.index}/_search", json={
-            "size": 0, "track_total_hits": True,
-            "aggs": {"categories": {"terms": {"field": "category_code", "size": 1000}}},
-        })
-        return {"total_papers": result["hits"]["total"]["value"], "items": [
-            {"code": b["key"], "name": CATEGORY_NAMES.get(b["key"], b["key"]), "count": b["doc_count"]}
-            for b in result["aggregations"]["categories"]["buckets"]]}
+        result = await self._call(
+            self.es.search, index=self.index, size=0, track_total_hits=True,
+            aggs={"categories": {
+                "terms": {"field": "category_code", "size": 1000},
+                "aggs": {"sample": {"top_hits": {"size": 1, "_source": ["category_code", "category"]}}},
+            }},
+        )
+        return {"total_papers": result["hits"]["total"]["value"],
+                "items": [category_entry(b) for b in result["aggregations"]["categories"]["buckets"]]}
 
     async def suggestions(self, q: str, limit: int):
-        result = await self.request("POST", f"/{self.index}/_search", json={
-            "size": limit, "_source": ["title"],
-            "query": {"multi_match": {"query": q, "type": "bool_prefix",
-                       "fields": ["title.suggest", "title.suggest._2gram", "title.suggest._3gram"]}},
-        })
-        return list(dict.fromkeys(h["_source"]["title"] for h in result["hits"]["hits"]))
+        # Over-fetch so that duplicate titles (several arXiv versions) still leave `limit` items.
+        result = await self._call(self.es.search, index=self.index, **build_suggest_query(q, limit * 2))
+        return list(dict.fromkeys(h["_source"]["title"] for h in result["hits"]["hits"]))[:limit]
 
 
 def tokens(text):

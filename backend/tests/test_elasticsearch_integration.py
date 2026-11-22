@@ -35,7 +35,7 @@ def test_live_engine(tmp_path):
             assert client.get("/search?q=retreival&fuzzy=true").json()["total"] > 0
             assert client.get("/search?max_words=0").json()["total"] == 0
         with httpx.Client(base_url=url) as es:
-            analysis = es.post(f"/{index}/_analyze", json={"analyzer": "scientific_english", "text": "the researchers learning"}).json()
+            analysis = es.post(f"/{index}/_analyze", json={"analyzer": "sci_english_index", "text": "the researchers learning"}).json()
             terms = [t["token"] for t in analysis["tokens"]]
             assert "the" not in terms and "learn" in terms
     finally:

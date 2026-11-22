@@ -1,3 +1,4 @@
+"""Pure functions that translate API parameters into Elasticsearch Query DSL."""
 from datetime import date
 
 
@@ -8,6 +9,11 @@ def build_query(
     max_words: int | None = None, sort: str = "relevance",
     mode: str = "multi_match", fuzzy: bool = False, ranking: str = "boosted",
 ) -> dict:
+    """Search body for GET /search.
+
+    Text relevance (BM25) lives in `bool.must`; category/date/word-count limits go in
+    `bool.filter`, which is cached and does not affect the score.
+    """
     filters = []
     if category_code:
         filters.append({"terms": {"category_code": category_code}})
@@ -40,4 +46,22 @@ def build_query(
         "highlight": {"encoder": "html", "pre_tags": ["<em>"], "post_tags": ["</em>"],
                       "fields": {"title": {"number_of_fragments": 0},
                                  "summary": {"fragment_size": 280, "number_of_fragments": 1}}},
+    }
+
+
+def build_suggest_query(q: str, size: int) -> dict:
+    """Search body for GET /suggestions (search-as-you-type on titles).
+
+    Every typed word must match a title word, the last one as a prefix:
+    - `title.suggest` is edge-n-gram indexed, so prefixes are cheap term lookups;
+    - `title.exact` covers words longer than the 15-char n-gram limit;
+    - titles containing the words in the typed order (phrase prefix) rank first.
+    """
+    return {
+        "size": size, "_source": ["title"],
+        "query": {"bool": {"should": [
+            {"match_phrase_prefix": {"title.exact": {"query": q, "max_expansions": 50, "boost": 3}}},
+            {"match_bool_prefix": {"title.suggest": {"query": q, "operator": "and"}}},
+            {"match_bool_prefix": {"title.exact": {"query": q, "operator": "and"}}},
+        ], "minimum_should_match": 1}},
     }
