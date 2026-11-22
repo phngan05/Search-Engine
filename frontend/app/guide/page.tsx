@@ -38,7 +38,7 @@ export default function Guide() {
           </section>
           <section>
             <h2>Về dữ liệu và giới hạn</h2>
-            <p className="flex items-center gap-2">
+            <p>
               <span> Nguồn dữ liệu: </span>
               <a 
               href="https://www.kaggle.com/datasets/sumitm004/arxiv-scientific-research-papers-dataset"

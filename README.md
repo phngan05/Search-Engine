@@ -51,7 +51,6 @@ arxiv-search-engine/
 │   │   ├── download.py
 │   │   ├── index.py
 │   │   └── preprocess.py
-│   ├── requirements.txt
 │   └── Dockerfile
 ├── elasticsearch/
 │   ├── mappings/
@@ -71,8 +70,6 @@ arxiv-search-engine/
 │   │   └── services/
 │   │       ├── query.py
 │   │       └── search.py
-│   ├── requirements.txt
-│   ├── requirements-lock.txt
 │   └── Dockerfile
 ├── frontend/
 │   ├── app/
@@ -84,6 +81,7 @@ arxiv-search-engine/
 │   ├── evaluate.py
 │   └── make_fixture_labels.py
 ├── .env.example
+├── requirements.txt
 ├── .gitignore
 ├── docker-compose.yml
 └── README.md
@@ -137,10 +135,10 @@ development setup; do not expose these ports to an untrusted network.
 
 #### Process Raw Dataset
 
-Install the pipeline dependencies and normalize the downloaded CSV dataset into validated JSONL records:
+Install the project dependencies (single root `requirements.txt`) and normalize the downloaded CSV dataset into validated JSONL records:
 
 ```bash
-pip install -r data_pipeline/requirements.txt
+pip install -r requirements.txt
 python -m data_pipeline.src.download
 python -m data_pipeline.src.preprocess data/raw/arXiv_scientific_dataset.csv data/processed/arxiv_clean.jsonl
 ```
@@ -176,11 +174,23 @@ source .venv/bin/activate
 #### Install Dependencies & Start API Server
 
 ```bash
-pip install -r requirements.txt
+pip install -r ../requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
 The API documentation will be available at `http://localhost:8000/docs`.
+
+#### Run Tests
+
+From the repository root:
+
+```bash
+pip install -r requirements.txt
+python -m pytest backend/tests data_pipeline/tests evaluation/tests
+```
+
+Set `TEST_ELASTICSEARCH_URL=http://localhost:9200` to also run the live Elasticsearch
+integration test (it creates and deletes a disposable index).
 
 ---
 
