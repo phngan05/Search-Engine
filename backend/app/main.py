@@ -61,7 +61,7 @@ def create_app(settings: Settings | None = None, service=None):
         max_words: int | None = Query(None, ge=0, description="Maximum summary_word_count"),
         sort: Literal["relevance", "newest", "oldest"] = Query("relevance", description="Order by BM25 score or published_date"),
         mode: Literal["match", "multi_match"] = Query("multi_match", description="`match`: summary only; `multi_match`: title, summary, authors"),
-        fuzzy: bool = Query(False, description="Tolerate typos (fuzziness=AUTO)"),
+        fuzzy: bool = Query(False, description="Tolerate typos (one edit for 4-12 char words, verbatim matches boosted)"),
         ranking: Literal["baseline", "boosted"] = Query("boosted", description="`boosted` weights title matches x3; `baseline` weights fields equally"),
     ):
         if page * size > 10000:

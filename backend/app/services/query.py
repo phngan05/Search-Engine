@@ -2,6 +2,17 @@
 from datetime import date
 
 
+FUZZY_OPTIONS = {"fuzziness": "AUTO:4,12", "prefix_length": 2}
+EXACT_BOOST = 2
+
+
+def fuzzy_text_clause(q: str, fields: list[str]) -> dict:
+    """Fuzzy multi_match plus a verbatim-match boost, so typos still match but rank below exact hits."""
+    fuzzy = {"query": q, "operator": "and", "type": "best_fields", "fields": fields, **FUZZY_OPTIONS}
+    exact = {"query": q, "operator": "and", "type": "best_fields", "fields": fields, "boost": EXACT_BOOST}
+    return {"bool": {"should": [{"multi_match": fuzzy}, {"multi_match": exact}], "minimum_should_match": 1}}
+
+
 def build_query(
     q: str = "", page: int = 1, size: int = 10,
     category_code: list[str] | None = None, date_from: date | None = None,
@@ -26,14 +37,14 @@ def build_query(
     text_query: dict = {"match_all": {}}
     if q.strip():
         options = {"query": q, "operator": "and"}
-        if fuzzy:
-            options.update(fuzziness="AUTO", prefix_length=1)
-        text_query = (
-            {"match": {"summary": options}} if mode == "match" else
-            {"multi_match": {**options, "type": "best_fields", "fields":
-                ["title^3", "summary", "authors"] if ranking == "boosted"
-                else ["title", "summary", "authors"]}}
-        )
+        fields = (["title^3", "summary", "authors"] if ranking == "boosted"
+                  else ["title", "summary", "authors"])
+        if mode == "match":
+            text_query = {"match": {"summary": {**options, **(FUZZY_OPTIONS if fuzzy else {})}}}
+        elif fuzzy:
+            text_query = fuzzy_text_clause(q, fields)
+        else:
+            text_query = {"multi_match": {**options, "type": "best_fields", "fields": fields}}
     sorts = {
         "relevance": [{"_score": "desc"}, {"id": "asc"}],
         "newest": [{"published_date": "desc"}, {"id": "asc"}],

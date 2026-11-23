@@ -79,6 +79,7 @@ arxiv-search-engine/
 │   └── Dockerfile
 ├── evaluation/
 │   ├── evaluate.py
+│   ├── demo_snapshot.py
 │   └── make_fixture_labels.py
 ├── .env.example
 ├── requirements.txt
@@ -191,6 +192,18 @@ python -m pytest backend/tests data_pipeline/tests evaluation/tests
 
 Set `TEST_ELASTICSEARCH_URL=http://localhost:9200` to also run the live Elasticsearch
 integration test (it creates and deletes a disposable index).
+
+#### Reproduce the Analyzer / Ranking Demo
+
+With the cluster running and the full-corpus index loaded:
+
+```bash
+python -m evaluation.demo_snapshot --index papers-real-v1
+```
+
+It prints the `_analyze` token stream of both analyzers, the baseline-vs-boosted
+Top-5 for `vision transformers`, and the fuzzy `transfomer` comparison before and
+after tuning, then writes `evaluation/results/demo_snapshot.json`.
 
 ---
 

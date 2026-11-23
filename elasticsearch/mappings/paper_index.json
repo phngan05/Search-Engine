@@ -121,10 +121,8 @@
         "fields": { "raw": { "type": "keyword", "ignore_above": 256 } }
       },
       "category_code":    { "type": "keyword", "normalizer": "lowercase_norm" },
-      "primary_category": { "type": "keyword", "normalizer": "lowercase_norm" },
       "published_date": { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time" },
       "updated_date":   { "type": "date", "format": "yyyy-MM-dd||strict_date_optional_time" },
-      "published_year": { "type": "short" },
       "authors": {
         "type": "text",
         "analyzer": "name_analyzer",
@@ -136,9 +134,7 @@
         "analyzer": "name_analyzer",
         "fields": { "raw": { "type": "keyword", "ignore_above": 256 } }
       },
-      "author_count":       { "type": "short" },
-      "summary_word_count": { "type": "integer" },
-      "title_word_count":   { "type": "short" }
+      "summary_word_count": { "type": "integer" }
     }
   }
 }
