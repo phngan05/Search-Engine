@@ -1,0 +1,46 @@
+\subsection{Phát biểu bài toán}
+
+Cho đầu vào là tập metadata bài báo arXiv gồm định danh, tiêu đề, danh mục, ngày xuất bản/cập nhật, tác giả và tóm tắt. Hệ thống cần chuyển dữ liệu không đồng nhất thành các bản ghi hợp lệ, lưu trữ trong một chỉ mục có thể truy vấn, rồi trả về danh sách bài báo theo mức độ khớp với truy vấn. Người dùng cần tìm bằng nội dung văn bản, lọc kết quả theo thuộc tính có cấu trúc, duyệt qua nhiều trang và mở thông tin chi tiết của một bài báo.
+
+Về mặt truy hồi, với truy vấn $q$ và tập tài liệu $D$, hệ thống cần tạo tập ứng viên $R(q)\subseteq D$ và sắp thứ tự các tài liệu dựa trên điểm liên quan. Trong phiên bản hiện tại, điểm liên quan được Elasticsearch tính bằng BM25 trên các trường văn bản. Tiêu đề được tăng trọng số trong chế độ \texttt{boosted}; chế độ \texttt{baseline} dùng trọng số đồng đều giữa tiêu đề, tóm tắt và tác giả. Các điều kiện danh mục, ngày xuất bản và số từ tóm tắt được áp dụng như bộ lọc cấu trúc, không thay thế điểm xếp hạng văn bản.
+
+\subsection{Yêu cầu hệ thống}
+
+\subsubsection{Yêu cầu chức năng}
+\begin{itemize}
+    \item Chuẩn hóa dữ liệu CSV/JSONL, ánh xạ các biến thể tên trường, chuẩn hóa ngày và tác giả, tính số từ tóm tắt, xác thực schema và khử trùng lặp theo ID.
+    \item Ghi riêng bản ghi lỗi; tạo manifest để có thể đối chiếu số lượng đầu vào, hợp lệ, trùng, lỗi và đầu ra.
+    \item Lập chỉ mục bài báo theo mapping được quản lý; nạp dữ liệu theo batch và phát hiện lỗi từng phần của bulk request.
+    \item Tìm kiếm với truy vấn rỗng hoặc truy vấn văn bản; hỗ trợ \texttt{match} trên tóm tắt hoặc \texttt{multi\_match} trên tiêu đề, tóm tắt, tác giả; cho phép chọn baseline/boosted và fuzzy.
+    \item Lọc theo mã danh mục, khoảng ngày xuất bản và khoảng số từ tóm tắt; sắp xếp theo liên quan, mới nhất hoặc cũ nhất; phân trang có giới hạn.
+    \item Trả về thông tin bài báo, danh sách danh mục, gợi ý tiền tố tiêu đề và highlight cho tiêu đề/tóm tắt.
+    \item Thể hiện rõ chế độ Elasticsearch hoặc demo; không tự động trả kết quả fixture như thể là dữ liệu của chỉ mục thực khi Elasticsearch không khả dụng.
+    \item Quan sát và tổng hợp dữ liệu chỉ mục trên Kibana Dashboard (phân bố theo danh mục, độ dài tóm tắt và xu hướng thời gian xuất bản) thông qua cấu hình Data View và Saved Objects tự động.
+\end{itemize}
+
+\subsubsection{Yêu cầu phi chức năng}
+\begin{itemize}
+    \item Tính nhất quán: cùng một schema được dùng trong pipeline, API và chỉ mục; dữ liệu sai cần được ghi nhận thay vì âm thầm loại bỏ.
+    \item Khả năng quan sát: manifest nạp dữ liệu và các trường thời gian của API hỗ trợ kiểm tra số lượng tài liệu và phân biệt thời gian phía API với thời gian Elasticsearch báo cáo.
+    \item Khả năng kiểm thử: pipeline, query builder, API, chế độ failover và metric truy hồi có các kiểm thử riêng.
+    \item Khả năng mở rộng: chỉ mục được cấu hình nhiều primary shard và replica; tuy vậy hiệu năng tăng theo chiều ngang cần được đo trên phần cứng, dữ liệu và tải cụ thể, không được suy ra chỉ từ số node trong cấu hình.
+    \item An toàn vận hành: cấu hình Compose hiện dành cho phát triển cục bộ, tắt xác thực Elasticsearch và chỉ bind các cổng dịch vụ lên loopback; cấu hình này không phù hợp để mở trực tiếp ra mạng không tin cậy.
+\end{itemize}
+
+\subsection{Thách thức và giới hạn}
+
+\subsubsection{Không đồng nhất và chất lượng dữ liệu}
+
+Dữ liệu đầu vào có thể đặt ngày tháng, tác giả, danh mục và tóm tắt dưới các tên trường hoặc dạng biểu diễn khác nhau. Pipeline cần chuẩn hóa những biến thể được hỗ trợ, kiểm tra điều kiện ngày cập nhật không sớm hơn ngày xuất bản, bảo đảm số từ khớp nội dung tóm tắt và xử lý ID trùng. Các lỗi được ghi vào tệp riêng; manifest hiện có cho lần chạy toàn bộ dữ liệu ghi nhận 287\,421 bản ghi hợp lệ duy nhất, không trùng và không lỗi.
+
+\subsubsection{Đặc thù ngôn ngữ khoa học}
+
+Tóm tắt thường chứa cú pháp LaTeX, HTML, từ dừng và từ thông dụng trong văn phong tóm tắt khoa học. Analyzer cần giảm nhiễu mà không xóa mất thuật ngữ có ích. Tập synonym được khai báo thủ công hỗ trợ một số dạng viết tắt và cụm từ chuyên ngành, nhưng không mô hình hóa quan hệ ngữ nghĩa theo ngữ cảnh. Fuzzy xử lý một số sai khác chính tả, không thay thế tìm kiếm ngữ nghĩa.
+
+\subsubsection{Đánh giá chất lượng}
+
+Để tính recall có ý nghĩa cần biết đầy đủ tài liệu liên quan cho mỗi truy vấn; các nhãn trong repository chỉ đánh dấu một số kết quả baseline và được sinh tự động. Vì vậy không thể kết luận hệ thống có recall cao trên toàn corpus. Các chỉ số so sánh baseline/boosted chịu thiên lệch do baseline đồng thời được dùng để tạo nhãn. Muốn đánh giá khách quan cần tập truy vấn đại diện, pool kết quả từ nhiều cấu hình và nhãn được thẩm định độc lập.
+
+\subsubsection{Tính tái lập và khác biệt môi trường}
+
+Docker Compose khởi động cụm Elasticsearch ba node nhưng bước seed mặc định chỉ nạp fixture \texttt{data/sample.jsonl}. Lần chạy benchmark trên 287\,421 tài liệu được ghi trong artifact riêng, cùng index manifest \texttt{papers-real-v1}; không nên nhầm hai chế độ này với nhau. Số liệu độ trễ cũng phụ thuộc bộ nhớ đệm, tài nguyên Docker, phiên bản phần mềm và cách chạy tải; một lần chạy không đủ để khẳng định hiệu năng ổn định hoặc khả năng chịu tải sản xuất.

@@ -1,0 +1,42 @@
+# Core LaTeX build artifacts
+*.aux
+*.log
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex.gz(busy)
+*.out
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+
+# Index, glossary, beamer & listings
+*.idx
+*.ilg
+*.ind
+*.ist
+*.gls
+*.glg
+*.glo
+*.acn
+*.acr
+*.alg
+*.nav
+*.snm
+*.vrb
+*.lol
+
+# Common build directories & temp files
+build/
+out/
+*.dvi
+*.ps
+*.xdv
+
+# OS & editor files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,26 @@
+\subsection{Bối cảnh}
+
+Số lượng công trình khoa học được công bố ngày càng tăng, khiến việc tra cứu trong các kho bài báo lớn trở thành một bài toán vừa về quản lý dữ liệu vừa về truy hồi thông tin. Người đọc thường cần tìm theo nhiều cách: một cụm từ trong tiêu đề, một khái niệm được mô tả trong tóm tắt, tên tác giả, hoặc kết hợp truy vấn văn bản với danh mục và thời gian xuất bản. Nếu chỉ quét từng dòng dữ liệu hoặc so khớp chuỗi đơn giản, hệ thống khó duy trì thời gian phản hồi và khó xếp hạng kết quả hữu ích khi quy mô kho tăng lên.
+
+Văn bản khoa học cũng có những đặc điểm riêng. Tiêu đề, tóm tắt và tác giả có vai trò khác nhau đối với độ liên quan; tóm tắt có thể chứa HTML, cú pháp LaTeX, từ viết tắt và thuật ngữ chuyên ngành. Một hệ thống tìm kiếm thực tế do đó cần một quy trình chuẩn hóa dữ liệu, cấu hình phân tích văn bản phù hợp, chỉ mục hỗ trợ truy vấn nhanh và giao diện giúp người dùng lọc, đọc kết quả.
+
+Đề tài hiện thực ứng dụng Paper Atlas trên bộ dữ liệu arXiv Scientific Research Papers Dataset được giới thiệu trên Kaggle \parencite{arxivDataset}. Bản manifest tiền xử lý ghi nhận 287\,421 dòng đầu vào, 287\,421 bản ghi hợp lệ duy nhất và không có bản ghi trùng hoặc không hợp lệ. Hệ thống sử dụng Python cho pipeline dữ liệu, Elasticsearch/Lucene cho lập chỉ mục và truy hồi, FastAPI cho API, Next.js cho giao diện và Kibana cho quan sát dữ liệu.
+
+\subsection{Mục tiêu}
+
+Mục tiêu tổng quát là xây dựng và kiểm chứng một ứng dụng tìm kiếm bài báo khoa học có thể xử lý kho dữ liệu đã chuẩn hóa, hỗ trợ truy vấn toàn văn và cung cấp kết quả có thể giải thích ở mức từ khóa khớp. Các mục tiêu cụ thể gồm:
+\begin{itemize}
+    \item Chuẩn hóa dữ liệu CSV/JSONL về một schema nhất quán; kiểm tra kiểu và tính hợp lệ của trường; phát hiện trùng theo mã bài báo; ghi tách bản ghi lỗi và tạo manifest có số liệu, đường dẫn và SHA-256 của nguồn.
+    \item Lập chỉ mục bài báo trong Elasticsearch, phân biệt trường văn bản và trường cấu trúc, cấu hình analyzer phù hợp với văn bản khoa học và dùng BM25 để xếp hạng.
+    \item Cung cấp API tìm kiếm có nhiều chế độ xếp hạng, tìm kiếm nhiều trường, fuzzy tùy chọn, lọc và phân trang; đồng thời cung cấp endpoint chi tiết, danh mục và gợi ý tiêu đề.
+    \item Xây dựng giao diện web để gửi truy vấn, hiển thị highlight, điều chỉnh bộ lọc và xem thông tin bài báo.
+    \item Đo kiểm chất lượng truy hồi và độ trễ theo chế độ chạy, quy mô corpus, số truy vấn và mức đồng thời được ghi nhận; phân biệt rõ kiểm thử fixture với benchmark trên chỉ mục toàn bộ dữ liệu.
+\end{itemize}
+
+\subsection{Phạm vi và cách tiếp cận}
+
+Phần cài đặt hiện tại tập trung vào truy hồi từ vựng (lexical retrieval) bằng BM25. Pipeline là chương trình Python đọc tuần tự; cơ chế xử lý theo luồng và khử trùng lặp bằng SQLite giúp tránh giữ toàn bộ tập ID trong bộ nhớ, nhưng đây không phải pipeline ETL phân tán và mã hiện tại không sử dụng Spark/PySpark. Elasticsearch cung cấp phân mảnh chỉ mục và replica trong cấu hình cụm, nhưng khả năng mở rộng thực tế vẫn phụ thuộc tài nguyên và phép đo.
+
+Không nằm trong phạm vi chức năng hiện tại: sinh và lưu vector embedding, vector search, hybrid search, đánh giá chất lượng bằng tập nhãn chuyên gia đầy đủ, cũng như kiểm thử khả năng chịu lỗi trong môi trường sản xuất. Benchmark chất lượng đang lưu dùng nhãn giả định sinh từ thứ hạng baseline, vì vậy chỉ có thể dùng để kiểm tra luồng đánh giá và quan sát thay đổi thứ hạng, không thể xem là ground truth độc lập.
+
+Quy trình thực hiện gồm bốn bước: khảo sát dữ liệu và xác định schema; thiết kế pipeline cùng mapping Elasticsearch; xây dựng API và giao diện; sau đó kiểm thử chức năng và phân tích các artifact benchmark đã lưu. Báo cáo lần lượt trình bày cơ sở truy hồi, bài toán và giới hạn, thiết kế và hiện thực, kết quả đo kiểm, rồi tổng kết và đề xuất hướng phát triển.
