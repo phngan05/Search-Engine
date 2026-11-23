@@ -190,7 +190,7 @@ export default function SearchWorkspace() {
           </Link>
         </nav>
         <div className="sidebar-note">
-          <h3 className="gap-4">
+          <h3>
             <Icon name="spark" size={16}/>
             <span> Ý tưởng lớn bắt đầu từ sự tò mò.</span>
           </h3>

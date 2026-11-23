@@ -1,11 +1,6 @@
-import asyncio
 from datetime import date
 
-import httpx
-
-from backend.app.core.config import Settings
-from backend.app.services.query import build_query
-from backend.app.services.search import ElasticSearchService
+from backend.app.services.query import build_query, build_suggest_query
 
 
 def test_filters_are_score_independent_and_zero_bounds_are_retained():
@@ -29,14 +24,10 @@ def test_match_mode_fuzzy_and_baseline():
     assert build_query(q="  ")["query"]["bool"]["must"] == [{"match_all": {}}]
 
 
-def test_legacy_es_document_id_is_url_encoded():
-    async def run():
-        service = ElasticSearchService(Settings(_env_file=None))
-        await service.close()
-        def handler(request):
-            assert b"hep-th%2F9901001" in request.url.raw_path
-            return httpx.Response(404, json={"found": False})
-        service.clients = [httpx.AsyncClient(base_url="http://test", transport=httpx.MockTransport(handler))]
-        assert await service.paper("hep-th/9901001") is None
-        await service.close()
-    asyncio.run(run())
+def test_suggest_query_requires_every_word_and_prefixes_the_last():
+    body = build_suggest_query("graph neu", 10)
+    assert body["size"] == 10 and body["_source"] == ["title"]
+    should = body["query"]["bool"]["should"]
+    assert body["query"]["bool"]["minimum_should_match"] == 1
+    assert {"match_bool_prefix": {"title.suggest": {"query": "graph neu", "operator": "and"}}} in should
+    assert should[0]["match_phrase_prefix"]["title.exact"]["boost"] > 1

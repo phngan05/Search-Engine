@@ -1,5 +1,5 @@
-import httpx
 import pytest
+from elasticsearch import ConnectionTimeout
 from fastapi.testclient import TestClient
 
 from backend.app.core.config import Settings
@@ -54,16 +54,17 @@ def test_invalid_search(client, query):
     assert "message" in response.json()["error"]
 
 
-def test_es_timeout_is_structured_503():
+def test_es_timeout_is_structured_503(fake_es):
     settings = Settings(_env_file=None)
-    service = ElasticSearchService(settings)
-    async def fail(request):
-        raise httpx.ReadTimeout("sensitive upstream details")
-    service.client = httpx.AsyncClient(transport=httpx.MockTransport(fail), base_url="http://test")
+    fake = fake_es(search=ConnectionTimeout("sensitive upstream details"), count=ConnectionTimeout("sensitive"))
+    service = ElasticSearchService(settings, client=fake)
     with TestClient(create_app(settings, service)) as client:
-        response = client.get("/search?q=test")
-        assert response.status_code == 503
-        assert "sensitive" not in response.text
+        for path in ("/search?q=test", "/categories", "/suggestions?q=te", "/health"):
+            response = client.get(path)
+            assert response.status_code == 503
+            assert response.json()["error"]["code"] == "search_unavailable"
+            assert "sensitive" not in response.text
+    assert fake.closed
 
 
 def test_legacy_arxiv_id_reaches_repository():
