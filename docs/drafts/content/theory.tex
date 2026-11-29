@@ -1,0 +1,172 @@
+\subsection{Công nghệ liên quan}
+
+Hệ thống ghép nối các thành phần công nghệ chuyên biệt theo từng tầng xử lý: Python đảm nhiệm đọc, làm sạch và chuẩn hóa dữ liệu theo luồng; Elasticsearch sử dụng nhân Apache Lucene để lập chỉ mục và truy hồi phân tán; FastAPI cung cấp giao diện lập trình ứng dụng bất đồng bộ qua HTTP; Next.js triển khai giao diện tìm kiếm tương tác; và Kibana hỗ trợ trực quan hóa, giám sát dữ liệu. Dữ liệu được trao đổi qua định dạng JSONL giữa pipeline tiền xử lý và bộ nạp, qua Elasticsearch Bulk API khi lập chỉ mục hàng loạt, và qua chuẩn REST/JSON khi phục vụ truy vấn. Việc phân tách rõ ràng các thành phần cho phép phát triển, kiểm thử pipeline, truy vấn, API và giao diện một cách độc lập.
+
+Trong bối cảnh xử lý dữ liệu lớn, cần phân biệt rạch ròi giữa \textit{xử lý theo luồng trên một nút} (streaming processing) và \textit{xử lý phân tán đa nút} (distributed processing). Pipeline tiền xử lý đọc tuần tự từng bản ghi từ đĩa và sử dụng cơ sở dữ liệu nhúng SQLite làm bộ đệm trên ổ cứng để khử trùng lặp mã bài báo. Cách tiếp cận này giải quyết bài toán giới hạn bộ nhớ RAM khi xử lý hàng trăm nghìn bản ghi, nhưng tiến trình tính toán vẫn thực thi tuần tự trên một máy chủ đơn lẻ chứ không phân phối tác vụ sang nhiều nút như Apache Spark. Ngược lại, tầng lưu trữ và tìm kiếm Elasticsearch phân tán dữ liệu chỉ mục thành nhiều phân mảnh (\textit{shard}) trên cụm nhiều nút để song song hóa tác vụ đọc và tìm kiếm.
+
+\subsection{Lý thuyết nền tảng}
+
+\subsubsection{Chỉ mục ngược, phân tích văn bản và cấu trúc ánh xạ}
+
+Trong chỉ mục ngược (\textit{Inverted Index}), mỗi thuật ngữ duy nhất trong kho văn bản được ánh xạ tới danh sách các tài liệu chứa thuật ngữ đó (gọi là \textit{postings list}), đi kèm tần suất và vị trí xuất hiện. Cấu trúc này cho phép bộ máy tìm kiếm thu hẹp nhanh tập ứng viên mà không cần quét tuần tự toàn bộ văn bản ở mỗi truy vấn.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/inverted_index.png}
+    \caption{So sánh cấu trúc Forward Index và Inverted Index}
+    \label{fig:inverted-index}
+\end{figure}
+
+Elasticsearch sử dụng Lucene để xây dựng chỉ mục ngược thông qua bộ phân tích văn bản (\textit{Analyzer}), quy định cách chuỗi ký tự thô được chuẩn hóa thành các token ở cả thời điểm lập chỉ mục và thời điểm truy vấn \parencite{elasticsearchAnalysis}. Một analyzer tiêu chuẩn gồm ba giai đoạn nối tiếp:
+\begin{itemize}
+    \item \textbf{Character Filters:} Tiền xử lý chuỗi thô trước khi tách từ, chẳng hạn loại bỏ thẻ đánh dấu HTML hoặc chuẩn hóa ký tự đặc biệt.
+    \item \textbf{Tokenizer:} Tách chuỗi văn bản thành các đơn vị từ vựng rời rạc (token) dựa trên khoảng trắng và dấu câu.
+    \item \textbf{Token Filters:} Biến đổi chuỗi token đầu ra như chuyển về chữ thường (\textit{lowercase}), chuẩn hóa dấu (\textit{asciifolding}), loại bỏ từ dừng (\textit{stop words}), đưa từ về dạng gốc (\textit{stemming}) hoặc mở rộng từ đồng nghĩa (\textit{synonym graph}).
+\end{itemize}
+Việc cấu hình tách biệt hai analyzer cho lúc lập chỉ mục (\textit{index analyzer}) và lúc truy vấn (\textit{search analyzer}) giúp duy trì biểu diễn từ vựng gọn nhẹ, ổn định trên đĩa trong khi vẫn hỗ trợ mở rộng từ viết tắt hoặc thuật ngữ chuyên ngành khi người dùng tìm kiếm \parencite{elasticsearchAnalysis}.
+
+Bên cạnh phân tích toàn văn, việc phân tách kiểu dữ liệu trong cấu hình chỉ mục (\textit{mapping}) quyết định cách từng trường dữ liệu được lưu trữ và khai thác \parencite{elasticsearchMapping}. Trường kiểu \texttt{text} được đưa qua analyzer để tách token phục vụ tìm kiếm toàn văn và tính điểm tương đồng; ngược lại, trường kiểu \texttt{keyword} giữ nguyên toàn bộ chuỗi gốc và sử dụng cấu trúc lưu trữ hướng cột (\textit{doc\_values}) để phục vụ lọc chính xác, sắp xếp và tổng hợp thống kê. Khi nạp khối lượng lớn tài liệu vào cụm, giao thức nạp theo lô (\textit{Bulk API}) gom nhiều thao tác lập chỉ mục vào một yêu cầu HTTP duy nhất nhằm giảm thiểu chi phí thiết lập kết nối mạng và tối ưu thông lượng ghi \parencite{elasticsearchBulk}.
+
+\subsubsection{Mô hình xếp hạng xác suất BM25}
+
+BM25 (\textit{Best Matching 25}) là hàm xếp hạng dựa trên khung lý thuyết xác suất, tính điểm mức độ liên quan của tài liệu $d$ đối với truy vấn $q$ thông qua sự kết hợp giữa tần suất thuật ngữ cục bộ, độ phổ biến nghịch đảo toàn cục và chuẩn hóa độ dài tài liệu. Công thức tính điểm BM25 được biểu diễn như sau \parencite{robertson2009bm25}:
+\[
+\operatorname{score}(q,d)=
+\sum_{t\in q}\operatorname{IDF}(t)\cdot
+\frac{f(t,d)\cdot(k_1+1)}
+{f(t,d)+k_1\cdot\left(1-b+b\cdot\frac{|d|}{\operatorname{avgdl}}\right)},
+\]
+trong đó $f(t,d)$ là tần suất xuất hiện của thuật ngữ $t$ trong tài liệu $d$, $|d|$ là độ dài (tính theo số token) của tài liệu $d$, và $\operatorname{avgdl}$ là độ dài trung bình của toàn bộ tài liệu trong trường đang xét. Hai siêu tham số điều tiết hành vi của hàm chấm điểm gồm:
+\begin{itemize}
+    \item $k_1 \ge 0$: Kiểm soát độ bão hòa của tần suất thuật ngữ; giá trị $k_1$ lớn làm tăng ảnh hưởng của việc lặp lại từ khóa nhiều lần trong cùng một tài liệu.
+    \item $b \in [0, 1]$: Kiểm soát mức độ phạt theo độ dài tài liệu; với $b = 1$, điểm số được chuẩn hóa hoàn toàn theo tỷ lệ $|d|/\operatorname{avgdl}$, trong khi $b = 0$ loại bỏ yếu tố độ dài.
+\end{itemize}
+
+Thành phần độ phổ biến nghịch đảo $\operatorname{IDF}(t)$ trong Lucene/Elasticsearch phản ánh lượng thông tin đặc trưng của thuật ngữ $t$ trên toàn kho dữ liệu \parencite{elasticsearchSimilarity}:
+\[
+\operatorname{IDF}(t) = \ln\left(1 + \frac{N - n(t) + 0.5}{n(t) + 0.5}\right),
+\]
+với $N$ là tổng số tài liệu trong chỉ mục và $n(t)$ là số tài liệu có chứa thuật ngữ $t$. Thuật ngữ xuất hiện càng hiếm trong tập dữ liệu thì giá trị $\operatorname{IDF}(t)$ càng lớn, đóng góp trọng số cao hơn vào tổng điểm xếp hạng.
+
+\subsubsection{Truy vấn đa trường và tăng cường trọng số}
+
+Trong tài liệu khoa học, mức độ mang thông tin của các trường dữ liệu không đồng đều: tiêu đề (\textit{title}) thường cô đọng chủ đề cốt lõi, trong khi tóm tắt (\textit{summary}) cung cấp ngữ cảnh chi tiết và tên tác giả (\textit{authors}) hỗ trợ định danh nguồn. Truy vấn \texttt{multi\_match} với chiến lược \texttt{best\_fields} cho phép thực thi truy vấn trên nhiều trường đồng thời và lấy điểm số từ trường khớp tốt nhất làm điểm đại diện cho tài liệu \parencite{elasticsearchQueryDsl}.
+
+Để phản ánh tầm quan trọng khác nhau giữa các trường, cơ chế \textit{field boosting} nhân điểm thành phần của một trường với hệ số trọng số $w > 1$ (ví dụ ưu tiên tiêu đề cao hơn tóm tắt). Ngoài ra, đối với các truy vấn gợi ý hoàn thành từ khóa theo thời gian thực (\textit{autocomplete}), kỹ thuật phân mảnh tiền tố (\textit{edge n-gram}) kết hợp truy vấn \texttt{bool\_prefix} cho phép khớp nhanh các tiền tố ký tự ngay khi người dùng đang nhập liệu, trong khi tùy chọn \textit{fuzzy matching} hỗ trợ dung sai lỗi chính tả dựa trên khoảng cách chỉnh sửa Levenshtein \parencite{elasticsearchAnalysis, elasticsearchQueryDsl}.
+
+\subsubsection{Phân mảnh chỉ mục, bản sao và cơ chế bộ nhớ đệm}
+
+Elasticsearch tổ chức một chỉ mục (\textit{index}) thành nhiều phân mảnh chính (\textit{primary shards}), mỗi phân mảnh thực chất là một thực thể chỉ mục Lucene độc lập có thể đặt trên các nút vật lý hoặc container khác nhau để phân tán dung lượng lưu trữ và tải xử lý truy vấn. Các phân mảnh bản sao (\textit{replica shards}) lưu giữ bản copy đồng bộ của phân mảnh chính, vừa đảm bảo khả năng dự phòng dữ liệu khi xảy ra sự cố nút, vừa tham gia phục vụ các truy vấn đọc song song để tăng thông lượng hệ thống.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        node_box/.style = {
+            draw=blue!50!black, thick, rounded corners=4pt,
+            fill=white, inner sep=8pt
+        },
+        shard_base/.style = {
+            draw, thick, minimum width=1.15cm, minimum height=0.85cm,
+            rounded corners=3pt, font=\bfseries\sffamily\small,
+            align=center
+        },
+        p_shard/.style = {shard_base, fill=red!18, draw=red!60!black, text=red!40!black},
+        r_shard/.style = {shard_base, fill=green!18, draw=green!50!black, text=green!35!black},
+        conn/.style = {<->, thick, gray!75, >=stealth},
+        rep_arrow/.style = {->, dashed, thick, >=stealth}
+    ]
+
+    % =================================================
+    % 1. VẼ CÁC SHARD BÊN TRONG TỪNG NODE (3 Primary + 1 Replica)
+    % =================================================
+    % Node es01: giữ P0 và R2
+    \node[font=\bfseries\sffamily\small] (n1_title) {Node \texttt{es01}};
+    \node[font=\scriptsize\ttfamily, text=gray!70!black, below=0.5mm of n1_title] (n1_role) {master, data, ingest};
+    \node[p_shard, below=3mm of n1_role, xshift=-0.7cm] (p0) {P0};
+    \node[r_shard, right=2.5mm of p0] (r2) {R2};
+
+    % Node es02: giữ P1 và R0
+    \node[font=\bfseries\sffamily\small, right=3.2cm of n1_title] (n2_title) {Node \texttt{es02}};
+    \node[font=\scriptsize\ttfamily, text=gray!70!black, below=0.5mm of n2_title] (n2_role) {master, data, ingest};
+    \node[p_shard, below=3mm of n2_role, xshift=-0.7cm] (p1) {P1};
+    \node[r_shard, right=2.5mm of p1] (r0) {R0};
+
+    % Node es03: giữ P2 và R1
+    \node[font=\bfseries\sffamily\small, right=3.2cm of n2_title] (n3_title) {Node \texttt{es03}};
+    \node[font=\scriptsize\ttfamily, text=gray!70!black, below=0.5mm of n3_title] (n3_role) {master, data, ingest};
+    \node[p_shard, below=3mm of n3_role, xshift=-0.7cm] (p2) {P2};
+    \node[r_shard, right=2.5mm of p2] (r1) {R1};
+
+    % =================================================
+    % 2. VẼ KHUNG TỪNG NODE VÀ KHUNG CỤM CLUSTER
+    % =================================================
+    \begin{pgfonlayer}{background}
+        \node[node_box, fit=(n1_title) (n1_role) (p0) (r2)] (node1) {};
+        \node[node_box, fit=(n2_title) (n2_role) (p1) (r0)] (node2) {};
+        \node[node_box, fit=(n3_title) (n3_role) (p2) (r1)] (node3) {};
+
+        % Khung bao toàn bộ cụm Elasticsearch
+        \node[font=\bfseries\sffamily, text=blue!70!black, above=1.2cm of n2_title] (cluster_title)
+            {Cụm Elasticsearch (\texttt{paper-atlas} -- 3 Nodes)};
+        \node[draw=blue!70, dashed, thick, rounded corners=6pt, fill=blue!4,
+              inner sep=12pt, fit=(cluster_title) (node1) (node2) (node3)] (cluster) {};
+    \end{pgfonlayer}
+
+    % =================================================
+    % 3. ĐƯỜNG ĐỒNG BỘ CLUSTER & REPLICATION GIỮA CÁC SHARD
+    % =================================================
+    % Đồng bộ trạng thái cụm giữa các node
+    \draw[conn] (node1.east) -- (node2.west);
+    \draw[conn] (node2.east) -- (node3.west);
+    \draw[conn] (node1.north) to[bend left=18] node[above, font=\scriptsize, text=gray!80!black] {Cluster State Sync} (node3.north);
+
+    % Đồng bộ dữ liệu từ Primary sang Replica (P -> R)
+    \draw[rep_arrow, red!65!black] (p0.south) to[bend right=25] node[below, font=\scriptsize] {Replicate} (r0.south);
+    \draw[rep_arrow, red!65!black] (p1.south) to[bend right=25] node[below, font=\scriptsize] {Replicate} (r1.south);
+    \draw[rep_arrow, red!65!black] (p2.south) to[bend left=22] node[below, font=\scriptsize] {Replicate} (r2.south);
+
+    % =================================================
+    % 4. CHÚ THÍCH (LEGEND)
+    % =================================================
+    \node[p_shard, minimum width=0.6cm, minimum height=0.45cm, below=1.4cm of node1.south west, anchor=west] (leg_p) {};
+    \node[right=1.5mm of leg_p, font=\footnotesize] (leg_p_txt) {Primary Shard (\texttt{P0--P2})};
+
+    \node[r_shard, minimum width=0.6cm, minimum height=0.45cm, right=6mm of leg_p_txt] (leg_r) {};
+    \node[right=1.5mm of leg_r, font=\footnotesize] (leg_r_txt) {Replica Shard (\texttt{R0--R2})};
+
+    \draw[rep_arrow, red!65!black] ([xshift=6mm]leg_r_txt.east) -- ++(0.7cm,0)
+        node[right=1.5mm, font=\footnotesize, text=black] {Đồng bộ bản sao};
+
+    \end{tikzpicture}
+    \caption{Kiến trúc phân mảnh và nhân bản trên cụm Elasticsearch 3 node (3 Primary Shards, 1 Replica).}
+    \label{fig:elastic_cluster_tikz}
+\end{figure}
+
+Về mặt hiệu năng truy xuất, mỗi phân mảnh Lucene bao gồm các đoạn chỉ mục bất biến (\textit{immutable segments}) lưu trên đĩa cứng. Khi hệ thống vận hành ở trạng thái ổn định (\textit{warm-cache}), hệ điều hành tự động lưu giữ các tệp chỉ mục đảo thường xuyên truy cập vào vùng nhớ đệm trang trên RAM (\textit{OS Filesystem Cache}), kết hợp với bộ nhớ đệm kết quả truy vấn (\textit{Node Query Cache}) của Elasticsearch. Cơ chế này giúp loại bỏ độ trễ đọc/ghi đĩa cứng cơ học và duy trì thời gian phản hồi ổn định dưới tải truy cập đồng thời cao.
+
+\subsubsection{Các chỉ số đánh giá chất lượng truy hồi và hiệu năng hệ thống}
+
+Để đánh giá toàn diện một hệ thống tìm kiếm trên dữ liệu lớn, cần kết hợp hai nhóm thước đo: \textit{chất lượng xếp hạng kết quả} (Information Retrieval metrics) và \textit{độ trễ phục vụ dưới tải} (System Latency metrics).
+
+\paragraph{Nhóm chỉ số chất lượng truy hồi tại ngưỡng $K$:}
+\begin{itemize}
+    \item \textbf{Precision@K ($\operatorname{P@K}$):} Đo tỷ lệ tài liệu thực sự liên quan trong danh sách $K$ kết quả đầu tiên được hệ thống trả về:
+    \[
+    \operatorname{P@K} = \frac{1}{K}\sum_{i=1}^{K} \mathbb{I}(rel_i > 0),
+    \]
+    trong đó $\mathbb{I}(rel_i > 0)$ bằng $1$ nếu tài liệu ở hạng $i$ được đánh giá là liên quan và bằng $0$ trong trường hợp ngược lại. Trong quy ước benchmark của đề tài, mẫu số luôn cố định bằng $K$ ngay cả khi số kết quả trả về ít hơn $K$.
+    \item \textbf{Mean Reciprocal Rank ($\operatorname{MRR@K}$):} Đánh giá khả năng đưa kết quả liên quan đầu tiên lên vị trí cao nhất trên tập truy vấn $Q$:
+    \[
+    \operatorname{MRR@K} = \frac{1}{|Q|}\sum_{q\in Q}\frac{1}{\operatorname{rank}_q},
+    \]
+    với $\operatorname{rank}_q \le K$ là thứ hạng của kết quả liên quan đầu tiên cho truy vấn $q$ (quy ước $1/\operatorname{rank}_q = 0$ nếu không tìm thấy tài liệu liên quan trong top $K$).
+    \item \textbf{Normalized Discounted Cumulative Gain ($\operatorname{NDCG@K}$):} Đánh giá chất lượng xếp hạng có xét đến mức độ liên quan phân bậc ($rel_i \in \{0, 1, 2, \dots\}$) và chiết khấu theo vị trí hiển thị:
+    \[
+    \operatorname{DCG@K} = \sum_{i=1}^{K}\frac{2^{rel_i}-1}{\log_2(i+1)}, \qquad
+    \operatorname{NDCG@K} = \frac{\operatorname{DCG@K}}{\operatorname{IDCG@K}},
+    \]
+    trong đó $\operatorname{IDCG@K}$ là giá trị $\operatorname{DCG@K}$ lý tưởng khi sắp xếp các tài liệu theo thứ tự độ liên quan giảm dần.
+\end{itemize}
+Lưu ý rằng chỉ số $\operatorname{Recall@K}$ chỉ có ý nghĩa khi biết đầy đủ toàn bộ tập tài liệu liên quan trong kho dữ liệu; khi đánh giá trên quy mô hàng trăm nghìn văn bản chưa có bộ nhãn thủ công toàn diện, phương pháp gán nhãn giả định từ cấu hình cơ sở (\textit{pseudo-relevance bootstrapping}) đóng vai trò thước đo định lượng mức độ dịch chuyển thứ hạng (\textit{ranking shift}) giữa các chiến lược tính điểm.
+
+\paragraph{Nhóm chỉ số hiệu năng độ trễ:} Thay vì chỉ sử dụng giá trị trung bình vốn dễ bị sai lệch bởi các điểm ngoại lai, hiệu năng độ trễ của hệ thống tìm kiếm được đánh giá qua các phân vị thống kê dưới tải truy vấn đồng thời (\textit{concurrency}): phân vị \textbf{P50} (\textit{Median}) phản ánh thời gian phản hồi điển hình mà đa số người dùng trải nghiệm, trong khi phân vị \textbf{P95} (\textit{95th Percentile}) và giá trị đỉnh \textbf{Max} đo lường độ trễ đuôi (\textit{tail latency}), thể hiện mức độ ổn định của cụm tìm kiếm khi chịu áp lực tranh chấp tài nguyên.

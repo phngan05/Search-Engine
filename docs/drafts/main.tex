@@ -1,0 +1,48 @@
+\documentclass[a4paper]{article}
+
+% ====== PREAMBLE ======
+\input{preamble/packages}
+\input{preamble/format}
+\input{preamble/header_footer}
+\input{preamble/acronyms_symbols}
+
+\captionsetup[figure]{name=Hình}
+\captionsetup[table]{name=Bảng}
+
+\begin{document}
+
+% ====== TITLE PAGE ======
+\input{content/titlepage}
+
+\clearpage
+\pagenumbering{roman}
+
+\input{content/member_list}
+\clearpage
+
+\tableofcontents
+\clearpage
+
+\pagenumbering{arabic}
+
+\section{Giới thiệu}
+\input{content/intro}
+
+\section{Cơ sở lý thuyết}
+\input{content/theory}
+
+\section{Bài toán và thách thức}
+\input{content/problem}
+
+\section{Kiến trúc hệ thống}
+\input{content/sys-design}
+
+\section{Đánh giá và thử nghiệm}
+\input{content/evaluation.tex}
+
+\section{Tổng kết}
+\input{content/conclusion}
+
+\input{content/references}
+
+\end{document}

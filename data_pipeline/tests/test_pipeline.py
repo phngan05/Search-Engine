@@ -5,8 +5,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from data_pipeline.indexer import bulk_batch
-from data_pipeline.preprocess import normalize, preprocess
+from data_pipeline.src.index import bulk_batch
+from data_pipeline.src.preprocess import normalize, preprocess
 
 
 def raw(**changes):
@@ -97,7 +97,7 @@ def test_csv_batch_matches_row_normalization(tmp_path):
 
 
 def test_bulk_retries_only_transient_failures(monkeypatch):
-    monkeypatch.setattr("data_pipeline.indexer.time.sleep", lambda _: None)
+    monkeypatch.setattr("data_pipeline.src.index.time.sleep", lambda _: None)
     calls = []
     def handler(request):
         lines = request.content.decode().splitlines()
@@ -111,7 +111,7 @@ def test_bulk_retries_only_transient_failures(monkeypatch):
 
 
 def test_exhausted_bulk_retry_is_failure(monkeypatch):
-    monkeypatch.setattr("data_pipeline.indexer.time.sleep", lambda _: None)
+    monkeypatch.setattr("data_pipeline.src.index.time.sleep", lambda _: None)
     with httpx.Client(base_url="http://test", transport=httpx.MockTransport(lambda _: httpx.Response(200, json={"items": [{"index": {"status": 429}}]}))) as client:
         count, errors = bulk_batch(client, "test", [{"id": "a"}], retries=1)
     assert count == 0 and len(errors) == 1

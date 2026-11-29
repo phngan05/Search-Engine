@@ -1,0 +1,16 @@
+# All Python dependencies of the project. Install from the repository root:
+#   pip install -r requirements.txt
+
+# Backend API: FastAPI + official Elasticsearch client
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+elasticsearch[async]==8.19.3
+pydantic-settings==2.9.1
+
+# Data pipeline (Kaggle download, bulk indexing), Kibana setup, evaluation
+httpx==0.28.1
+kagglehub==1.0.3
+pandas==2.3.3
+
+# Tests
+pytest==8.3.5

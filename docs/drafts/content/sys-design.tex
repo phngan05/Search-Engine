@@ -1,0 +1,284 @@
+Hệ thống có hai luồng chính. Luồng chuẩn bị dữ liệu chạy ngoại tuyến từ CSV/JSONL qua bước tiền xử lý, xác thực, khử trùng lặp rồi nạp theo lô vào Elasticsearch. Luồng phục vụ người dùng bắt đầu từ giao diện Next.js, đi qua FastAPI và truy vấn Elasticsearch; phản hồi JSON được frontend dùng để hiển thị kết quả. Kibana kết nối với Elasticsearch để quan sát chỉ mục và dựng dashboard.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily\small,
+    % Định nghĩa kiểu hộp (Node styles)
+    box/.style={
+        rectangle, rounded corners=4pt, draw=#1!70!black, fill=#1!10,
+        thick, minimum width=3.1cm, minimum height=1.15cm, align=center
+    },
+    esnode/.style={
+        rectangle, rounded corners=3pt, draw=cyan!70!black, fill=white,
+        thick, minimum width=2.9cm, minimum height=1.1cm, align=center, font=\sffamily\footnotesize
+    },
+    group/.style={
+        rectangle, rounded corners=6pt, draw=#1!70!black, fill=#1!6,
+        dashed, thick
+    },
+    % Định nghĩa kiểu mũi tên (Arrow styles)
+    arrow/.style={-{Stealth[length=2.5mm, width=1.8mm]}, thick, draw=gray!75!black},
+    biarrow/.style={{Stealth[length=2.5mm, width=1.8mm]}-{Stealth[length=2.5mm, width=1.8mm]}, thick, draw=blue!70!black},
+    labeltext/.style={font=\sffamily\scriptsize\bfseries, text=#1!70!black}
+]
+
+% ================= 1. TẦNG DỮ LIỆU (DATA PIPELINE) =================
+\node[box=orange] (raw) {\textbf{arXiv Dataset}\\{\scriptsize (Kaggle CSV / JSONL)}};
+\node[box=orange, below=1.0cm of raw] (prep) {\textbf{Tiền xử lý \& Làm sạch}\\{\scriptsize \texttt{preprocess.py} (Streaming)}};
+\node[box=orange, below=1.0cm of prep] (ingest) {\textbf{Nạp chỉ mục hàng loạt}\\{\scriptsize \texttt{index.py} (Bulk Indexing)}};
+
+% ================= 2. TẦNG LÕI TÌM KIẾM (ELASTICSEARCH CLUSTER) =================
+\node[esnode, right=2.6cm of prep, yshift=1.5cm] (es1) {\textbf{Node es01}\\{\scriptsize master, data, ingest}\\{\tiny Shards: P0, R2}};
+\node[esnode, below=0.4cm of es1] (es2) {\textbf{Node es02}\\{\scriptsize master, data, ingest}\\{\tiny Shards: P1, R0}};
+\node[esnode, below=0.4cm of es2] (es3) {\textbf{Node es03}\\{\scriptsize master, data, ingest}\\{\tiny Shards: P2, R1}};
+
+% Thông số cấu hình Shard & Analyzer nằm gọn bên trong cụm ES
+\node[below=0.35cm of es3, font=\sffamily\scriptsize\bfseries, text=cyan!70!black, align=center] (es_spec) {3 Primary Shards + 1 Replica\\Custom Analyzer (\texttt{sci\_english})};
+
+% ================= 3. TẦNG BACKEND API =================
+\node[box=blue, right=2.6cm of es2] (api) {\textbf{FastAPI Backend}\\{\scriptsize Port \texttt{8000} (Async)}\\{\tiny Round-Robin LB, BM25, Highlight}};
+
+% ================= 4. TẦNG GIAO DIỆN & GIÁM SÁT =================
+\node[box=purple, right=2.4cm of api, yshift=1.4cm] (ui) {\textbf{Next.js Web UI}\\{\scriptsize Port \texttt{3000}}\\ {\tiny Search, Filter, Autocomplete}};
+\node[box=green, right=2.4cm of api, yshift=-1.4cm] (kibana) {\textbf{Kibana Dashboard}\\{\scriptsize Port \texttt{5601}}\\ {\tiny Paper Atlas \& Cluster Health}};
+
+% ================= KHUNG BAO QUANH CÁC TẦNG (CONTAINERS) =================
+\begin{pgfonlayer}{background}
+    % Khung Tầng Data Pipeline
+    \node[group=orange, fit=(raw) (prep) (ingest), inner sep=10pt,
+          label={[labeltext=orange]above:1. Tầng Tiền xử lý Dữ liệu}] (grp_data) {};
+    
+    % Khung Cụm Elasticsearch (dùng tên màu đơn 'cyan' để viền & nền luôn hiển thị)
+    \node[group=cyan, fit=(es1) (es2) (es3) (es_spec), inner sep=12pt, 
+          label={[labeltext=cyan]above:2. Cụm Elasticsearch (287.421 bài báo)}] (grp_es) {};
+          
+    % Khung Docker Environment bao quanh toàn bộ hạ tầng chạy trong Docker
+    \node[rectangle, rounded corners=8pt, draw=gray!55, fill=gray!3, dotted, thick, 
+          fit=(grp_es) (api) (ui) (kibana), inner sep=26pt,
+          label={[font=\sffamily\scriptsize\itshape, text=gray!75!black, anchor=south east]south east: Docker Compose}] (docker_env) {};
+\end{pgfonlayer}
+
+% ================= KẾT NỐI LUỒNG DỮ LIỆU & TRUY VẤN =================
+% Luồng Offline Indexing
+\draw[arrow, draw=orange!80!black] (raw) -- (prep);
+\draw[arrow, draw=orange!80!black] (prep) -- (ingest);
+\draw[arrow, draw=orange!80!black] (ingest.east) -- ++(0.7,0) |- (grp_es.west) 
+    node[pos=0.25, above, font=\sffamily\scriptsize, text=orange!80!black] {Bulk API};
+
+% Luồng Kết nối Backend <-> 3 Node ES (Round-Robin)
+\draw[biarrow] (api.west) -- ++(-0.5,0) |- (es1.east);
+\draw[biarrow] (api.west) -- (es2.east) node[midway, above, font=\sffamily\scriptsize, text=blue!80!black] {Round-Robin};
+\draw[biarrow] (api.west) -- ++(-0.5,0) |- (es3.east);
+
+% Luồng Kết nối Frontend <-> Backend
+\draw[biarrow, draw=purple!75!black] (ui.west) -- ++(-0.6,0) |- ($(api.east)+(0,0.2)$)
+    node[pos=0.75, above, font=\sffamily\scriptsize, text=purple!75!black] {REST JSON};
+
+% Luồng Kết nối Kibana -> Elasticsearch Cluster (Đi từ đáy Kibana xuống thấp hơn đáy cụm ES, rồi chỉ mũi tên hướng LÊN TRÊN vào grp_es.south)
+\coordinate (kibana_bottom_lane) at ($(grp_es.south)+(0,-0.75cm)$);
+\draw[biarrow, draw=green!60!black] (kibana.south) |- (kibana_bottom_lane) -- (grp_es.south)
+    node[pos=0.5, below, font=\sffamily\scriptsize\bfseries, text=green!60!black] {Giám sát trực tiếp \& Thống kê (HTTP 9200)};
+
+\end{tikzpicture}%
+}
+\caption{Kiến trúc tổng thể hệ thống tìm kiếm bài báo khoa học arXiv triển khai trên cụm phân tán.}
+\label{fig:system_architecture}
+\end{figure}
+
+Mã trong \texttt{data\_pipeline/src/preprocess.py} đọc CSV hoặc JSONL tuần tự, không dùng PySpark. Hàm chuẩn hóa hỗ trợ các biến thể tên trường phổ biến như \texttt{published}/\texttt{published\_date}, \texttt{abstract}/\texttt{summary} và các biểu diễn danh mục, tác giả khác nhau. Ngày được chuyển về ngày ISO; tác giả được chuẩn hóa thành chuỗi hiển thị; mã danh mục được tách thành danh sách; số từ tóm tắt được tính lại. Schema \texttt{Paper} kiểm tra trường bắt buộc, kiểu dữ liệu, định dạng ID/mã danh mục, tính nhất quán giữa ngày xuất bản và ngày cập nhật, cũng như số từ tóm tắt.
+
+Pipeline dùng bảng SQLite tạm với khóa chính là ID để phát hiện trùng mà không giữ toàn bộ tập ID trong bộ nhớ Python. Bản ghi sai định dạng hoặc không hợp lệ được ghi vào tệp \texttt{.errors.jsonl}; manifest ghi số bản ghi đầu vào, hợp lệ duy nhất, trùng, lỗi, đầu ra, seed lấy mẫu nếu có, đường dẫn và SHA-256 của nguồn. Nếu bật lấy mẫu, chương trình dùng reservoir sampling; lần xử lý đầy đủ được ghi trong manifest với \texttt{sample\_size = null}.
+
+Tiến trình nạp trong \texttt{data\_pipeline/src/index.py} kiểm tra lại từng dòng bằng cùng schema và gửi bulk request theo lô (mặc định 500 bản ghi). Các lỗi tạm thời như HTTP 429/502/503/504 được thử lại với thời gian chờ tăng dần; lỗi còn lại được ghi vào \texttt{.index-errors.json}. Sau khi nạp, chương trình refresh index, đếm tài liệu và ghi \texttt{.index-manifest.json}; tiến trình trả mã khác 0 nếu có bản ghi nạp thất bại. Manifest hiện có ghi 287\,421 đầu vào, 287\,421 bản ghi thành công và số lượng index là 287\,421.
+
+\begin{table}[h!]
+\centering
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Giai đoạn} & \textbf{Thông số Manifest} & \textbf{Giá trị thực tế \& Ý nghĩa} \\
+\midrule
+Tiền xử lý & \texttt{input} / \texttt{valid\_unique} & \textbf{287.421} bản ghi đầu vào hợp lệ duy nhất \\
+(\texttt{arxiv\_clean.manifest.json}) & \texttt{duplicates} / \texttt{invalid} & \textbf{0} bản ghi trùng lặp; \textbf{0} bản ghi lỗi định dạng \\
+ & \texttt{sample\_size} / \texttt{seed} & \texttt{null} (xử lý toàn bộ tập dữ liệu, \texttt{seed = 261}) \\
+ & \texttt{source\_sha256} & \texttt{c82f4f3354...1b5d551} (mã băm xác thực tệp CSV gốc) \\
+\midrule
+Nạp chỉ mục & \texttt{index} & \texttt{papers-real-v1} (tách biệt với index mẫu \texttt{papers-v1}) \\
+(\texttt{arxiv\_clean.index-manifest.json}) & \texttt{input} / \texttt{succeeded} & \textbf{287.421} / \textbf{287.421} bản ghi nạp thành công (\texttt{failed = 0}) \\
+ & \texttt{index\_count} & \textbf{287.421} tài liệu được xác nhận sau lệnh \texttt{refresh} \\
+\bottomrule
+\end{tabularx}
+\caption{Tổng hợp thông số đối soát từ các tệp manifest tiền xử lý và nạp dữ liệu}
+\label{tab:pipeline-manifest}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[t]{0.56\textwidth}
+\textbf{\small Tệp \texttt{arxiv\_clean.manifest.json}}
+\begin{verbatim}
+{
+  "input": 287421,
+  "valid_unique": 287421,
+  "duplicates": 0,
+  "invalid": 0,
+  "output": 287421,
+  "seed": 261,
+  "sample_size": null,
+  "source": "data\\raw\\arXiv_scientific_dataset.csv",
+  "source_sha256": "c82f4f3354d952f1bf73a06bf8f667...",
+  "output_path": "data\\processed\\arxiv_clean.jsonl"
+}
+\end{verbatim}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.40\textwidth}
+\textbf{\small Tệp \texttt{arxiv\_clean.index-manifest.json}}
+\begin{verbatim}
+{
+  "input": 287421,
+  "succeeded": 287421,
+  "failed": 0,
+  "index": "papers-real-v1",
+  "index_count": 287421
+}
+\end{verbatim}
+\end{minipage}
+\caption{Nội dung chi tiết hai tệp manifest xác nhận toàn vẹn 287.421 tài liệu}
+\label{fig:pipeline-manifest}
+\end{figure}
+
+\subsection{Elasticsearch và thiết kế chỉ mục}
+
+Mapping trong \texttt{elasticsearch/mappings/paper\_index.json} đặt \texttt{dynamic: strict} để tránh tự động thêm trường ngoài schema. ID và mã danh mục dùng kiểu keyword; ngày dùng kiểu date; số từ và năm dùng kiểu số; tiêu đề, tóm tắt, danh mục và tác giả được khai báo theo kiểu phù hợp với tìm kiếm văn bản hoặc lọc. Tóm tắt bật offsets để hỗ trợ highlight. Tiêu đề có các trường phụ exact, suggest và raw; tác giả có trường raw phục vụ tổng hợp.
+
+Analyzer cho tiêu đề và tóm tắt xử lý HTML, một số lệnh/ký hiệu LaTeX, chữ thường, chuẩn hóa dấu, stop words tiếng Anh, từ thông dụng trong tóm tắt khoa học và stemming. Analyzer truy vấn bổ sung synonym graph. Trường suggest tạo edge n-gram để đáp ứng gợi ý tiền tố. Cấu hình có BM25 riêng cho title và summary. Các quy tắc phân tích và tham số được xác định trước trong mapping, không được thay đổi tự động theo truy vấn.
+
+Mapping cấu hình ba primary shard và một replica. Docker Compose định nghĩa ba node Elasticsearch (\texttt{es01}, \texttt{es02}, \texttt{es03}), mỗi node có volume dữ liệu và health check đợi cluster ba node đạt trạng thái green. Backend được cấu hình danh sách URL ba node và chọn luân phiên điểm bắt đầu, thử node tiếp theo khi có lỗi kết nối hoặc phản hồi tạm thời. Tuy nhiên, đây chỉ là thiết kế và cơ chế thử lại trong mã; kết luận về chịu lỗi cần có thử nghiệm node/shard riêng.
+
+Một điểm cần phân biệt trong cách chạy: Compose mặc định dùng tên index \texttt{papers-v1} và bước seed nạp \texttt{data/sample.jsonl}; nó không tự nạp CSV đầy đủ. Artifact đánh giá toàn corpus ghi index \texttt{papers-real-v1} với 287\,421 tài liệu và sử dụng benchmark đã lưu riêng. Do đó số liệu benchmark đầy đủ không mô tả lần khởi động Compose mặc định.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/kibana-analyzer.png}
+    \caption{Kết quả phân tích văn bản trên Kibana}
+    \label{fig:kibana-analyzer}
+\end{figure}
+
+\subsection{Backend API}
+
+FastAPI cung cấp các endpoint \texttt{GET /search}, \texttt{GET /papers/\{paper\_id\}}, \texttt{GET /categories}, \texttt{GET /suggestions} và \texttt{GET /health}. Endpoint tìm kiếm nhận truy vấn tối đa 500 ký tự; kích thước trang từ 1 đến 100; trang kết quả không vượt quá cửa sổ 10\,000 tài liệu. Các tham số lọc gồm một hay nhiều mã danh mục, ngày bắt đầu/kết thúc và số từ tối thiểu/tối đa. API kiểm tra khoảng ngày, khoảng số từ và số lượng/độ dài mã danh mục trước khi gọi dịch vụ tìm kiếm.
+
+Query builder chuyển điều kiện văn bản thành \texttt{match\_all}, \texttt{match} trên summary hoặc \texttt{multi\_match} với \texttt{best\_fields}; điều kiện lọc được đưa vào nhánh filter của bool query. Hỗ trợ xếp hạng theo relevance, newest hoặc oldest, cùng highlight HTML cho title và summary. Ở chế độ fuzzy, truy vấn gồm hai nhánh \texttt{should}: một \texttt{multi\_match} fuzzy với ngân sách sửa lỗi \texttt{AUTO:4,12} và \texttt{prefix\_length = 2}, và một \texttt{multi\_match} không fuzzy có \texttt{boost = 2} để tài liệu chứa đúng từ khóa được ưu tiên. Ngân sách sửa lỗi bị giới hạn vì \texttt{AUTO} mặc định cho phép hai phép sửa với từ dài hơn năm ký tự, khiến lỗi gõ ``transfomer'' khớp với ``transfer'' và đẩy kết quả nhiễu lên đầu. Kết quả trả về gồm tổng số hit, trang, kích thước, chế độ backend, thời gian phía API, thời gian Elasticsearch báo cáo và danh sách bài báo.
+
+Lỗi tham số trả HTTP 422; không tìm thấy bài báo trả HTTP 404; Elasticsearch không khả dụng trả HTTP 503. Dịch vụ Elasticsearch có cơ chế xoay vòng giữa các URL và thử node khác khi gặp lỗi kết nối, HTTP 429 hoặc lỗi phía máy chủ. Chế độ offline \texttt{demo} phải được chọn tường minh, dùng fixture cục bộ và thuật toán BM25 giản lược; không tự động chuyển sang demo khi Elasticsearch lỗi. Vì vậy số đo \texttt{engine\_took\_ms = 0} ở chế độ demo không phải thời gian truy vấn Elasticsearch.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        % Thay dòng \framebox bằng: \includegraphics[width=\textwidth]{ten_file_anh_request.png}
+        \includegraphics[width=\textwidth]{figures/api-request.png}
+        \caption{Yêu cầu tìm kiếm gửi từ Swagger UI}
+        \label{fig:api-request}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        % Thay dòng \framebox bằng: \includegraphics[width=\textwidth]{ten_file_anh_response.png}
+       \includegraphics[width=\textwidth]{figures/api-response.png}
+        \caption{Phản hồi JSON từ cụm Elasticsearch}
+        \label{fig:api-response}
+    \end{subfigure}
+    \caption{Ví dụ gọi endpoint tìm kiếm \texttt{GET /search} với bộ lọc và phản hồi JSON trên Swagger UI}
+    \label{fig:api-example}
+\end{figure}
+\subsection{Frontend và quan sát}
+
+Frontend Next.js gọi API qua cấu hình URL backend, hiển thị danh sách kết quả cùng điểm/highlight, danh mục, ngày và thông tin bài báo; người dùng có thể thay đổi truy vấn, bộ lọc, sắp xếp, lựa chọn fuzzy, mở chi tiết bài báo và chọn gợi ý tiêu đề. Thành phần hiển thị nhận trạng thái \texttt{mode} để phân biệt dữ liệu Elasticsearch với fixture demo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/ui-search.png}
+    \caption{Giao diện tìm kiếm và bộ lọc bài báo}
+    \label{fig:ui-search}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/ui-detail.png}
+    \caption{Chi tiết bài báo khoa học}
+    \label{fig:ui-detail}
+\end{figure}
+
+Kibana được cấu hình để kết nối cụm Elasticsearch và import dashboard định nghĩa trong \texttt{elasticsearch/kibana}. Dashboard có thể dùng tổng hợp trên các trường keyword/date/number để quan sát phân bố danh mục, thời gian xuất bản và độ dài tóm tắt. Dashboard chỉ phản ánh index mà nó đang trỏ tới; khi chụp ảnh báo cáo cần kiểm tra tên index và tổng số tài liệu trước khi trình bày như kết quả corpus đầy đủ.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        box/.style = {
+            draw, thick, rounded corners=4pt,
+            minimum width=3.8cm, minimum height=1.5cm,
+            align=center, font=\small
+        },
+        es_box/.style = {box, fill=orange!12, draw=orange!65!black},
+        kb_box/.style = {box, fill=teal!12, draw=teal!60!black},
+        init_box/.style = {box, fill=blue!10, draw=blue!60!black},
+        user_box/.style = {
+            draw=gray!70!black, thick, rounded corners=4pt,
+            fill=gray!10, minimum width=3.2cm, minimum height=1.0cm,
+            align=center, font=\small
+        },
+        flow/.style = {->, thick, >=stealth},
+        bi_flow/.style = {<->, thick, >=stealth}
+    ]
+
+    \node[es_box] (es) {
+        \textbf{Elasticsearch Cluster}\\
+        \texttt{es01, es02, es03}\\
+    };
+
+    % Kibana Service (Giữa)
+    \node[kb_box, right=2.6cm of es] (kibana) {
+        \textbf{Kibana Service}\\
+        \texttt{kibana} (\texttt{:5601})\\
+        \scriptsize Data View \& Saved Objects
+    };
+
+    % Người dùng / Quản trị viên (Phải)
+    \node[user_box, right=2.2cm of kibana] (user) {
+        \textbf{Trình duyệt Web}\\
+        \scriptsize Quan sát Dashboard
+    };
+
+    % Service dashboard-init (Phía dưới Kibana)
+    \node[init_box, below=1.8cm of kibana] (init) {
+        \textbf{Bootstrap Service}\\
+        \texttt{dashboard-init}\\
+    };
+
+    % =================================================
+    % 2. KHUNG MẠNG DOCKER NỘI BỘ
+    % =================================================
+    \begin{pgfonlayer}{background}
+        \node[draw=gray!60, dashed, thick, rounded corners=6pt, fill=gray!4,
+              inner sep=12pt, fit=(es) (kibana) (init)] (docker_net) {};
+        \node[anchor=north west, font=\scriptsize\bfseries\sffamily, text=gray!75!black]
+            at (docker_net.north west) {Docker Internal Network};
+    \end{pgfonlayer}
+
+    \draw[bi_flow, orange!70!black] (es.east) -- node[above, font=\scriptsize, align=center] {HTTP / JSON\\Truy vấn \& Aggregation} (kibana.west);
+
+    \draw[flow, blue!70!black] (init.north) -- node[right, font=\scriptsize, align=left] {
+        \texttt{POST /api/saved\_objects/\_import}\\
+        Nạp tự động \texttt{dashboard.ndjson}\\
+        (Data View + 5 Visualizations)
+    } (kibana.south);
+
+    \draw[bi_flow, teal!70!black] (kibana.east) -- node[above, font=\scriptsize, align=center] {HTTP\\(\texttt{localhost:5601})} (user.west);
+
+    \end{tikzpicture}
+    \caption{Kiến trúc kết nối giữa cụm Elasticsearch, Kibana và dịch vụ tự động khởi tạo Dashboard.}
+    \label{fig:kibana_arch_tikz}
+\end{figure}
