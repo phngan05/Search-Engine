@@ -136,7 +136,9 @@ development setup; do not expose these ports to an untrusted network.
 
 #### Process Raw Dataset
 
-Install the project dependencies (single root `requirements.txt`) and normalize the downloaded CSV dataset into validated JSONL records:
+Install the project dependencies and normalize the downloaded CSV into validated
+JSONL. The CSV pipeline uses Pandas batches to clean titles and summaries and
+count summary words. Use an unused output path to preserve existing results.
 
 ```bash
 pip install -r requirements.txt
@@ -144,13 +146,41 @@ python -m data_pipeline.src.download
 python -m data_pipeline.src.preprocess data/raw/arXiv_scientific_dataset.csv data/processed/arxiv_clean.jsonl
 ```
 
-#### Create Index Schema and Ingest Data
-
-Recreate the configured index with its mapping and bulk load the processed records:
+With the Elasticsearch cluster already healthy, the Compose tools profile can
+run the same command using its mounted `data/` directory.
 
 ```bash
-python -m data_pipeline.src.index data/processed/arxiv_clean.jsonl --recreate
+docker compose --profile tools run --rm --build pipeline data_pipeline.src.preprocess data/raw/arXiv_scientific_dataset.csv data/processed/arxiv_clean.jsonl
 ```
+
+To explore the dataset, install `jupyterlab` and `matplotlib` in the same Python
+environment and run `python -m jupyterlab` from the repository root. Open
+[the EDA notebook](data_pipeline/notebooks/01_data_preprocessing.ipynb) and set
+its CSV and JSONL paths if they differ from the commands above. Leave
+`MEASURE_PREPROCESSING` disabled to reuse the existing JSONL and manifest.
+
+#### Index the Processed Dataset
+
+Choose an unused index name. The following example requires HTTP 404 from the
+target index before running the indexer. Replace the example name on subsequent
+runs.
+
+```bash
+index=papers-real-check-v1
+url=http://localhost:9200
+if [ "$(curl -sS -o /dev/null -w '%{http_code}' -I "$url/$index")" = 404 ]; then
+  python -m data_pipeline.src.index data/processed/arxiv_clean.jsonl --url "$url" --index "$index" &&
+    curl -fsS "$url/$index/_count"
+else
+  echo "Start Elasticsearch and select an index that returns HTTP 404." >&2
+fi
+```
+
+For a complete load into the new index, `_count` should equal `output` in
+`arxiv_clean.manifest.json` and both `succeeded` and `index_count` in
+`arxiv_clean.index-manifest.json`. The indexing manifest should report `failed`
+as zero. The check index is independent of the index configured for the
+application and the demo seed service.
 
 ---
 

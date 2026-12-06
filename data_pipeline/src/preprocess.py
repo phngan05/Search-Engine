@@ -11,7 +11,10 @@ import tempfile
 from contextlib import closing
 from datetime import datetime
 from email.utils import parsedate_to_datetime
+from itertools import batched
 from pathlib import Path
+
+import pandas as pd
 
 from backend.app.core.config import CATEGORY_NAMES
 from backend.app.schemas.paper import Paper
@@ -38,7 +41,7 @@ def parse_date(value):
             raise ValueError(f"Invalid date: {value}") from exc
 
 
-def normalize(raw):
+def normalize(raw, *, cleaned_text=None):
     versions = raw.get("versions") or []
     published = raw.get("published_date") or raw.get("published") or (versions[0].get("created") if versions else None)
     updated = raw.get("updated_date") or raw.get("update_date") or raw.get("updated") or (versions[-1].get("created") if versions else None) or published
@@ -72,16 +75,21 @@ def normalize(raw):
                     first_author = clean(decoded_author)
             except (ValueError, SyntaxError):
                 pass
-    summary = clean(raw.get("summary") or raw.get("abstract"))
+    if cleaned_text is None:
+        title = clean(raw.get("title"))
+        summary = clean(raw.get("summary") or raw.get("abstract"))
+        summary_word_count = len(summary.split())
+    else:
+        title, summary, summary_word_count = cleaned_text
     category = clean(raw.get("category")) if isinstance(raw.get("category"), str) and (raw.get("category_code") or raw.get("categories")) else ""
     if not category or category in codes:
         category = " · ".join(CATEGORY_NAMES.get(c, c) for c in codes)
     return Paper(
-        id=clean(raw.get("id")), title=clean(raw.get("title")),
+        id=clean(raw.get("id")), title=title,
         category=category, category_code=codes,
         published_date=parse_date(published), updated_date=parse_date(updated),
         authors=clean(authors), first_author=first_author, summary=summary,
-        summary_word_count=len(summary.split()),
+        summary_word_count=summary_word_count,
     ).model_dump(mode="json")
 
 
@@ -98,6 +106,27 @@ def records(path):
                         yield number, None
 
 
+def prepared_records(path):
+    if path.suffix.lower() != ".csv":
+        for number, raw in records(path):
+            yield number, raw, None
+        return
+
+    # Retain DictReader's CSV and record-number semantics while cleaning in batches.
+    for batch in batched(records(path), 4096):
+        text = pd.DataFrame(
+            [(raw.get("title") or "", raw.get("summary") or raw.get("abstract") or "")
+             for _, raw in batch],
+            columns=["title", "summary"],
+            dtype=object,
+        )
+        for field in text.columns:
+            text[field] = text[field].str.replace(r"\s+", " ", regex=True).str.strip()
+        text["summary_word_count"] = text["summary"].str.count(r"\S+")
+        for (number, raw), cleaned_text in zip(batch, text.itertuples(index=False, name=None), strict=True):
+            yield number, raw, cleaned_text
+
+
 def preprocess(source: Path, target: Path, sample_size: int | None = None, seed=261):
     if sample_size is not None and sample_size < 1:
         raise ValueError("sample_size must be positive")
@@ -111,12 +140,12 @@ def preprocess(source: Path, target: Path, sample_size: int | None = None, seed=
     # SQLite keeps the ID set off the Python heap for multi-million-record sources.
     with tempfile.TemporaryDirectory() as tmp, closing(sqlite3.connect(str(Path(tmp) / "seen.db"))) as db, target.open("w", encoding="utf-8") as out, rejected.open("w", encoding="utf-8") as errors:
         db.execute("CREATE TABLE seen (id TEXT PRIMARY KEY)")
-        for line, raw in records(source):
+        for line, raw, cleaned_text in prepared_records(source):
             stats["input"] += 1
             try:
                 if not isinstance(raw, dict):
                     raise ValueError("Expected a JSON object")
-                paper = normalize(raw)
+                paper = normalize(raw, cleaned_text=cleaned_text)
             except (ValueError, TypeError, IndexError, KeyError) as exc:
                 stats["invalid"] += 1
                 errors.write(json.dumps({"line": line, "error": str(exc)}, ensure_ascii=False) + "\n")
