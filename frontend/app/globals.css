@@ -119,6 +119,12 @@ legend { display: contents; font-size: 8px; letter-spacing: 1px; font-weight: 60
 .filter-tip span { display: inline-block; font-size: 9px; margin-top: 5px; color: #9aa389; }
 .filter-hint { font-size: 10px; color: var(--muted); line-height: 1.7; margin-top: 15px; }
 .filter-hint button { text-decoration: underline; }
+.category-search { width: 100%; margin: 10px 0 2px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 5px; background: #fffefa; color: var(--ink); font: inherit; font-size: 10px; }
+.category-search:focus-visible, .category-more:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.category-more { width: 100%; margin-top: 12px; padding: 8px 0; color: var(--green); font-size: 10px; text-align: left; }
+.category-search { width: 100%; margin: 10px 0 2px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 5px; background: #fffefa; color: var(--ink); font: inherit; font-size: 10px; }
+.category-search:focus-visible, .category-more:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.category-more { width: 100%; margin-top: 12px; padding: 8px 0; color: var(--green); font-size: 10px; text-align: left; }
 .results { min-width: 0; scroll-margin-top: 25px; }
 .results-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 22px; min-height: 65px; }
 .results-toolbar .eyebrow { font-size: 8px; letter-spacing: 1.4px; }

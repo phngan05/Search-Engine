@@ -1,5 +1,5 @@
 \subsection{Môi trường và Kịch bản Thực nghiệm}
-Để kiểm chứng khả năng mở rộng (Scalability) và hiệu năng chịu tải thực tế của hệ thống trên dữ liệu lớn ở trạng thái vận hành ổn định, thực nghiệm được triển khai trên toàn bộ tập dữ liệu arXiv sạch đã lập chỉ mục (sau khi loại bỏ hoàn toàn các bản ghi mẫu thử nghiệm) với quy mô \textbf{287.421 bài báo khoa học} trong điều kiện bộ nhớ đệm đã được làm nóng (\textbf{Warm-cache}). Thông số hạ tầng và kịch bản kiểm thử chi tiết như sau:
+Phần này tổng hợp các artifact benchmark và snapshot hiện có trên toàn bộ tập dữ liệu arXiv đã lập chỉ mục (\textbf{287.421 bài báo khoa học}). Đây là các lần chạy thực nghiệm cụ thể để quan sát hành vi và độ trễ; chúng chưa đủ để khẳng định khả năng mở rộng hoặc hiệu năng ổn định trong vận hành. Thông số hạ tầng và kịch bản kiểm thử chi tiết như sau:
 
 \begin{itemize}
     \item \textbf{Hạ tầng Phần cứng và Cụm lưu trữ:} Thực nghiệm chạy trên máy chủ Windows 10 (Build 26200), vi xử lý kiến trúc Intel64 (12 luồng xử lý logic - Logical CPUs). Cụm Elasticsearch bao gồm 3 node (\texttt{es01}, \texttt{es02}, \texttt{es03}) cấu hình vai trò đồng nhất (\texttt{master, data, ingest}), phân mảnh trên 3 Primary Shards và 1 Replica Shard, hoạt động trong giới hạn tổng bộ nhớ RAM 6 GB của môi trường Docker.
@@ -76,7 +76,7 @@ Hai quan sát định lượng rút ra từ lần chạy này: (i) điểm số 
 Kết quả cho thấy toàn bộ các vị trí dẫn đầu đều truy xuất đúng các công trình nghiên cứu thuộc chủ đề \textit{Transformer} mà không bị lẫn nhiễu từ các từ gần âm khác. Đáng chú ý, kết quả ở vị trí thứ ba (\textit{Attention-based Contrastive Learning for Winograd Schemas}) nhận mức điểm cao nhờ nhánh ưu tiên khớp chính xác (\texttt{boost: 2}) vì trong phần tóm tắt gốc của bài báo này trên arXiv (\texttt{abs-2109.05108v1}) cũng tồn tại chính lỗi gõ \texttt{"transfomer"}.
 
 \subsection{Đánh giá Hiệu năng và Độ trễ Chịu tải trên Warm-Cache (Latency \& Concurrency)}
-Dưới áp lực 20 luồng truy vấn đồng thời trên kho dữ liệu 287.421 bài báo khi chỉ mục đã nằm sẵn trong bộ nhớ đệm, hiệu năng hệ thống được phân tách và đo lường công bằng ở hai tầng kiến trúc: \textbf{Engine Latency} (thời gian xử lý thuần túy bên trong nhân Elasticsearch) và \textbf{End-to-End API Latency} (tổng thời gian phản hồi từ lúc client gửi yêu cầu HTTP tới FastAPI, điều phối truy vấn, làm nổi bật từ khóa và trả về JSON).
+Trong kịch bản warm-cache với 20 luồng đồng thời trên kho dữ liệu 287.421 bài báo, artifact báo cáo hai tầng đo: \textbf{Engine Latency} (thời gian Elasticsearch ghi nhận) và \textbf{End-to-End API Latency} (thời gian qua FastAPI). Đây là thống kê một lần chạy với cấu hình và tải cụ thể, không phải bảo đảm hiệu năng hay kiểm chứng độc lập tính ổn định.
 
 \begin{table}[h!]
 \centering
@@ -126,14 +126,16 @@ Boosted (\texttt{title\^{}3})  & 100\% (25/25) & 0.1880 & 0.4800 & 0.2979 \\
 \label{tab:ir_full}
 \end{table}
 
-Phân tích kết quả từ Bảng~\ref{tab:ir_full} cho thấy các đặc điểm quan trọng của thuật toán xếp hạng:
+Các metric trong Bảng~\ref{tab:ir_full} đo mức trùng với nhãn giả định sinh từ Top-5 Baseline. Do Baseline đồng thời là nguồn tạo nhãn nên điểm của nó đạt tối đa theo cách dựng tập tham chiếu; các con số này chỉ mô tả mức dịch chuyển thứ hạng, không phải đánh giá relevance khách quan và không thể dùng để kết luận chế độ nào phục vụ người dùng tốt hơn. Tỷ lệ trả đủ 10 kết quả chỉ đo độ lấp đầy, không phải độ phủ các tài liệu liên quan. Cần có truy vấn đại diện và nhãn do người đánh giá độc lập xác nhận để so sánh chất lượng.
+
+Trong phạm vi giới hạn đó, bảng cho thấy các đặc điểm sau:
 \begin{itemize}
     \item \textbf{Độ phủ từ vựng đạt 100\% trên toàn bộ 25 truy vấn:} Trên kho dữ liệu 287.421 bài báo thực tế, cả hai cấu hình đều tìm thấy và trả về trọn vẹn 10 ứng viên phù hợp nhất (\texttt{returned = 10}) cho 100\% truy vấn trải dài từ Trí tuệ nhân tạo, Thị giác máy tính đến Vật lý lượng tử và Thiên văn học.
     \item \textbf{Tác động tái xếp hạng (Re-ranking Impact) của trọng số \texttt{title\^{}3}:} Khi đối chiếu với tập tham chiếu Baseline (đạt mức chuẩn tuyệt đối $\text{Mean P@10}=0.5000$, $\text{Mean MRR@10}=1.0000$, và $\text{Mean NDCG@10}=1.0000$ trên cả 25 truy vấn), cấu hình \textit{Boosted} ghi nhận mức trùng khớp trung bình $\text{Mean P@10} = 0.1880$ (tương đương 37.6\% tài liệu Top-5 của Baseline được giữ lại trong Top-10 của Boosted), $\text{Mean MRR@10} = 0.4800$ và $\text{Mean NDCG@10} = 0.2979$.
     \item \textbf{Phân hóa hành vi theo đặc thù từ khóa:}
     \begin{itemize}
-        \item Nhóm truy vấn thuật ngữ đặc thù như \texttt{q09} (\textit{"language models"}), \texttt{q17} (\textit{"distributed training"}), và \texttt{q24} (\textit{"gradient"}) duy trì sự đồng thuận tuyệt đối giữa hai chế độ ($\text{P@10} = 0.50$, $\text{MRR@10} = 1.00$, $\text{NDCG@10} = 1.00$), chứng tỏ các bài báo cốt lõi đều chứa từ khóa ngay trong tiêu đề lẫn phần tóm tắt.
-        \item Nhóm truy vấn khái niệm rộng hoặc đa ngành như \texttt{q06} (\textit{"vision transformers"}), \texttt{q12} (\textit{"graph neural networks"}), và \texttt{q15} (\textit{"uncertainty"}) có sự thay đổi hoàn toàn danh sách Top-10 ($\text{P@10} = 0.0$). Nguyên nhân là do hệ số nhân \texttt{title\^{}3} đã đẩy mạnh các bài báo có tiêu đề ngắn gọn chứa chính xác cụm từ khóa lên đầu bảng, thay thế các bài báo có tiêu đề dài hoặc chỉ nhắc nhiều lần tới thuật ngữ trong phần tóm tắt.
+        \item Nhóm truy vấn thuật ngữ như \texttt{q09} (\textit{"language models"}), \texttt{q17} (\textit{"distributed training"}), và \texttt{q24} (\textit{"gradient"}) trùng với danh sách tham chiếu baseline trong lần chạy này. Điều đó phản ánh sự ổn định của thứ hạng tương đối so với baseline, không xác nhận liên quan tuyệt đối của các tài liệu.
+        \item Với một số truy vấn khái niệm rộng như \texttt{q06}, \texttt{q12} và \texttt{q15}, Top-10 không trùng Top-5 tham chiếu. Việc tăng trọng số tiêu đề làm thay đổi thứ hạng; cần đánh giá thủ công để xác định thay đổi đó hữu ích hay không.
     \end{itemize}
 \end{itemize}
 

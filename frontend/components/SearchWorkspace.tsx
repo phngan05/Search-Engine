@@ -34,6 +34,8 @@ export default function SearchWorkspace() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [retry, setRetry] = useState(0);
   const [categoryError, setCategoryError] = useState(false);
+  const [categoryQuery, setCategoryQuery] = useState("");
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const filtersRef = useRef<HTMLElement>(null);
   const selected = searchParams.getAll("category_code");
   const activeFilters = [
@@ -161,6 +163,12 @@ export default function SearchWorkspace() {
   const total = collection ? saved.length : data?.total || 0;
   const pages = Math.min(Math.ceil(total / 6), Math.floor(10000 / 6));
   const mode = data?.mode || categories?.mode;
+  const categoryItems = (categories?.items || []).filter((category) =>
+    `${category.code} ${category.name}`.toLocaleLowerCase("vi").includes(categoryQuery.trim().toLocaleLowerCase("vi")),
+  );
+  const visibleCategories = categoryQuery.trim() || showAllCategories
+    ? categoryItems
+    : categoryItems.slice(0, 10);
 
   return (
     <div className="app-shell">
@@ -317,7 +325,16 @@ export default function SearchWorkspace() {
                   ) : !categories ? (
                     <p className="filter-hint">Đang tải lĩnh vực…</p>
                   ) : (
-                    categories.items.map((c) => (
+                    <>
+                      <input
+                        className="category-search"
+                        type="search"
+                        placeholder="Tìm mã hoặc tên lĩnh vực"
+                        aria-label="Tìm lĩnh vực nghiên cứu"
+                        value={categoryQuery}
+                        onChange={(event) => setCategoryQuery(event.target.value)}
+                      />
+                      {visibleCategories.length ? visibleCategories.map((c) => (
                       <label className="checkbox-label" key={c.code}>
                         <input
                           type="checkbox"
@@ -336,7 +353,17 @@ export default function SearchWorkspace() {
                         </span>
                         <b>{c.count}</b>
                       </label>
-                    ))
+                      )) : <p className="filter-hint">Không tìm thấy lĩnh vực phù hợp.</p>}
+                      {!categoryQuery.trim() && categories.items.length > 10 && (
+                        <button
+                          className="category-more"
+                          type="button"
+                          onClick={() => setShowAllCategories((shown) => !shown)}
+                        >
+                          {showAllCategories ? "Thu gọn" : `Xem tất cả ${categories.items.length} lĩnh vực`}
+                        </button>
+                      )}
+                    </>
                   )}
                 </fieldset>
                 <fieldset>
