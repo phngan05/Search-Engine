@@ -1,0 +1,601 @@
+query_id,paper_id,relevant,assessor,criterion
+q01,demo-001,2,llm-content-review,Neural retrieval for scientific paper discovery
+q01,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-003,2,llm-content-review,Neural retrieval for academic search
+q01,demo-004,2,llm-content-review,Neural retrieval and BM25 ranking
+q01,demo-005,1,llm-content-review,Related query expansion for scientific search
+q01,demo-006,1,llm-content-review,Related scientific search system
+q01,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-012,1,llm-content-review,Scientific retrieval for grounded generation
+q01,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q01,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-002,2,llm-content-review,Citation analysis for ranking literature
+q02,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-011,1,llm-content-review,Uses citations for grounding rather than citation analysis
+q02,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q02,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-004,2,llm-content-review,Explicitly studies BM25 with neural retrieval
+q03,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q03,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-005,2,llm-content-review,Query expansion for scientific search
+q04,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q04,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-007,2,llm-content-review,Vision transformers for classification
+q05,demo-008,2,llm-content-review,Vision transformers for detection
+q05,demo-009,1,llm-content-review,Related image reconstruction task without transformer evidence
+q05,demo-010,1,llm-content-review,Related detection task using language models
+q05,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-017,1,llm-content-review,Related deep learning for images without transformer evidence
+q05,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q05,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-007,1,llm-content-review,Related image classification
+q06,demo-008,2,llm-content-review,Vision transformers detect objects
+q06,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-010,2,llm-content-review,Language models improve object detection
+q06,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-017,1,llm-content-review,Related visual classification methods
+q06,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q06,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-007,2,llm-content-review,Vision transformers classify images
+q07,demo-008,1,llm-content-review,Related image recognition via object detection
+q07,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-010,1,llm-content-review,Related object detection method
+q07,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-017,2,llm-content-review,Deep learning classifies scientific images
+q07,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q07,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-010,2,llm-content-review,Language models for object detection
+q08,demo-011,2,llm-content-review,Language models with citation grounding
+q08,demo-012,1,llm-content-review,Retrieval augmented generation is related to language model applications
+q08,demo-013,2,llm-content-review,Language models for scientific document summarization
+q08,demo-014,2,llm-content-review,Language models for text summarization
+q08,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q08,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-001,1,llm-content-review,Neural document retrieval as a related component
+q09,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-003,1,llm-content-review,Academic retrieval as a related component
+q09,demo-004,1,llm-content-review,Ranking for document retrieval as a related component
+q09,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-011,1,llm-content-review,Citation-grounded question answering
+q09,demo-012,2,llm-content-review,Retrieval augmented generation using scientific sources
+q09,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q09,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-013,2,llm-content-review,Summarizes long scientific documents
+q10,demo-014,2,llm-content-review,Text summarization with language models
+q10,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q10,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-015,2,llm-content-review,Graph neural networks for uncertain relations
+q11,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q11,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-016,2,llm-content-review,Federated learning across clients
+q12,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-020,1,llm-content-review,Related distributed neural network training
+q12,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q12,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-009,2,llm-content-review,Estimates uncertainty in image reconstruction
+q13,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-015,2,llm-content-review,Models uncertain graph relations
+q13,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-018,2,llm-content-review,Uncertainty estimates for robust prediction
+q13,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-025,2,llm-content-review,Cosmic uncertainty in galaxy observations
+q13,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q13,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-019,2,llm-content-review,Bayesian optimization for efficient experiments
+q14,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-027,1,llm-content-review,Related optimization of constrained problems
+q14,demo-028,1,llm-content-review,Related gradient-based optimization
+q14,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q14,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-016,2,llm-content-review,Federated model training across clients
+q15,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-020,2,llm-content-review,Distributed training of neural networks
+q15,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-022,1,llm-content-review,Resource scheduling for distributed workloads
+q15,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q15,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-021,2,llm-content-review,Streaming pipelines for processing research data
+q16,demo-022,1,llm-content-review,Related distributed workload scheduling
+q16,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q16,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-023,2,llm-content-review,Quantum methods for molecular simulation
+q17,demo-024,2,llm-content-review,Quantum computing algorithms for physics
+q17,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q17,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-019,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-026,2,llm-content-review,Exoplanets around distant stars
+q18,demo-027,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-028,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q18,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-019,1,llm-content-review,Related Bayesian optimization
+q19,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-027,2,llm-content-review,Convex optimization for constrained problems
+q19,demo-028,1,llm-content-review,Related gradient-based optimization
+q19,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q19,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-001,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-002,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-003,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-004,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-005,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-006,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-007,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-008,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-009,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-010,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-011,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-012,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-013,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-014,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-015,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-016,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-017,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-018,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-019,1,llm-content-review,Related optimization methods
+q20,demo-020,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-021,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-022,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-023,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-024,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-025,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-026,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-027,1,llm-content-review,Related convex optimization
+q20,demo-028,2,llm-content-review,Gradient methods optimize machine learning models
+q20,demo-029,0,llm-content-review,Title and summary do not substantively address the query intent
+q20,demo-030,0,llm-content-review,Title and summary do not substantively address the query intent

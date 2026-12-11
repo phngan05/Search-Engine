@@ -1,47 +1,63 @@
-"""Auto-generate pseudo-labels from real Elasticsearch data for pipeline testing."""
+"""Export a rank-blind candidate pool for independent 0/1/2 relevance judgments.
+
+No relevance grades are inferred from a search engine's scores or ranking.
+The checked-in demo labels were assessed separately using data/sample.jsonl.
+"""
+import argparse
 import csv
-import json
-import httpx
 from pathlib import Path
 
-# Cấu hình URL API tìm kiếm của bạn (giống trong evaluate.py)
-API_URL = "http://localhost:8000/search"
+import httpx
+
+from evaluation.evaluate import load_queries
+
+
+def collect_pool(client, queries, depth):
+    for query in queries:
+        candidates = {}
+        for ranking in ("baseline", "boosted"):
+            response = client.get("/search", params={"q": query["q"], "size": depth, "ranking": ranking})
+            response.raise_for_status()
+            for paper in response.json()["items"]:
+                candidates[paper["id"]] = paper
+        # Remove rank, score and ranking mode; use deterministic paper-ID order.
+        for paper_id, paper in sorted(candidates.items()):
+            yield {
+                "query_id": query["id"], "paper_id": paper_id,
+                "relevant": "", "assessor": "", "criterion": "",
+                "query": query["q"], "intent": query["intent"],
+                "title": paper["title"], "summary": paper["summary"],
+            }
+
 
 def main():
-    folder = Path(__file__).parent
-    queries_file = folder / "queries.json"
-    labels_file = folder / "relevance_labels.csv"
-    
-    if not queries_file.exists():
-        print(f"Không tìm thấy {queries_file}")
-        return
-        
-    queries = json.loads(queries_file.read_text(encoding="utf-8"))
-    
-    with labels_file.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.writer(stream)
-        writer.writerow(["query_id", "paper_id", "relevant", "assessor", "criterion"])
-        
-        with httpx.Client(timeout=30) as client:
-            for query in queries:
-                try:
-                    res = client.get(API_URL, params={"q": query["q"], "size": 5, "ranking": "baseline"})
-                    res.raise_for_status()
-                    items = res.json().get("items", [])
-                    
-                    # Top 1 = 2, Top 2-5 = 1
-                    for rank, item in enumerate(items):
-                        score = 2 if rank == 0 else 1
-                        writer.writerow([
-                            query["id"], 
-                            item["id"], 
-                            score, 
-                            "auto-bootstrap", 
-                            "Pseudo-relevance for pipeline testing"
-                        ])
-                    print(f"Đã tạo nhãn cho truy vấn: {query['q']}")
-                except Exception as e:
-                    print(f"Lỗi khi lấy dữ liệu cho '{query['q']}': {e}")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--url", default="http://localhost:8000")
+    parser.add_argument("--queries", type=Path, default=Path("evaluation/queries.json"))
+    parser.add_argument("--output", type=Path, default=Path("evaluation/relevance_labels_full.csv"))
+    parser.add_argument("--depth", type=int, default=10)
+    args = parser.parse_args()
+    if not 1 <= args.depth <= 100:
+        parser.error("depth must be between 1 and 100")
+    if args.output.exists():
+        parser.error(f"Refusing to overwrite existing judgments: {args.output}")
+    queries = load_queries(args.queries)
+    with httpx.Client(base_url=args.url, timeout=30) as client:
+        health = client.get("/health")
+        health.raise_for_status()
+        if health.json()["mode"] != "elasticsearch":
+            parser.error("Full-corpus pool requires Elasticsearch mode, not demo")
+        rows = list(collect_pool(client, queries, args.depth))
+    if not rows:
+        parser.error("No candidate documents; verify the index and queries")
+    with args.output.open("x", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    print(f"Wrote {len(rows)} ungraded query/document pairs to {args.output}.")
+    print("Assess title/summary against intent: 0 = not relevant, 1 = partially relevant, 2 = directly relevant.")
+    print("Fill relevant, assessor and criterion for every row before running quality evaluation.")
+
 
 if __name__ == "__main__":
     main()

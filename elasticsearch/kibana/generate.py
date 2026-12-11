@@ -9,7 +9,7 @@ def objects(index="papers-v1"):
     charts = [
         ("categories", "Papers by subject", "category_code", "bar"),
         ("timeline", "Publication timeline", "published_date", "line"),
-        ("authors", "First authors", "first_author.keyword", "bar"),
+        ("authors", "First authors", "first_author.raw", "bar"),
         ("length", "Abstract word counts", "summary_word_count", "bar"),
     ]
     for slug, title, field, mark in charts:

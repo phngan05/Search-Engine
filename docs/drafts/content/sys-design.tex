@@ -157,7 +157,7 @@ Analyzer cho tiêu đề và tóm tắt xử lý HTML, một số lệnh/ký hi�
 
 Mapping cấu hình ba primary shard và một replica. Docker Compose định nghĩa ba node Elasticsearch (\texttt{es01}, \texttt{es02}, \texttt{es03}), mỗi node có volume dữ liệu và health check đợi cluster ba node đạt trạng thái green. Backend được cấu hình danh sách URL ba node và chọn luân phiên điểm bắt đầu, thử node tiếp theo khi có lỗi kết nối hoặc phản hồi tạm thời. Tuy nhiên, đây chỉ là thiết kế và cơ chế thử lại trong mã; kết luận về chịu lỗi cần có thử nghiệm node/shard riêng.
 
-Một điểm cần phân biệt trong cách chạy: Compose mặc định dùng tên index \texttt{papers-v1} và bước seed nạp \texttt{data/sample.jsonl}; nó không tự nạp CSV đầy đủ. Artifact đánh giá toàn corpus ghi index \texttt{papers-real-v1} với 287\,421 tài liệu và sử dụng benchmark đã lưu riêng. Do đó số liệu benchmark đầy đủ không mô tả lần khởi động Compose mặc định.
+Một điểm cần phân biệt trong cách chạy: Compose mặc định dùng tên index \texttt{papers-v1} và bước seed nạp \texttt{data/sample.jsonl}; nó không tự nạp CSV đầy đủ. README bổ sung quy trình nạp corpus thực vào index riêng \texttt{papers-real-v1}, chuyển cả backend và Kibana sang index này và xác nhận số tài liệu trước khi benchmark. Seed vẫn giữ index demo riêng. Benchmark được lưu trong lần cập nhật hiện tại chỉ chạy trên 30 bài mẫu; kết quả toàn corpus trong báo cáo cũ chưa được tái kiểm chứng.
 
 \begin{figure}[H]
     \centering

@@ -39,8 +39,8 @@ Tóm tắt thường chứa cú pháp LaTeX, HTML, từ dừng và từ thông d
 
 \subsubsection{Đánh giá chất lượng}
 
-Để tính recall có ý nghĩa cần biết đầy đủ tài liệu liên quan cho mỗi truy vấn; các nhãn trong repository chỉ đánh dấu một số kết quả baseline và được sinh tự động. Vì vậy không thể kết luận hệ thống có recall cao trên toàn corpus. Các chỉ số so sánh baseline/boosted chịu thiên lệch do baseline đồng thời được dùng để tạo nhãn. Muốn đánh giá khách quan cần tập truy vấn đại diện, pool kết quả từ nhiều cấu hình và nhãn được thẩm định độc lập.
+Để tính recall có ý nghĩa cần biết đầy đủ tài liệu liên quan cho mỗi truy vấn. Bộ nhãn giả lập từ Top-5 Baseline trước đây đã được thay bằng 600 nhãn nội dung độc lập với thứ hạng trên 30 tài liệu mẫu. Nhãn do mô hình ngôn ngữ đánh giá và cần được thẩm định; không thể dùng chúng để kết luận chất lượng trên corpus đầy đủ. Với corpus thực, cần pool kết quả từ cả hai cấu hình và gán nhãn độc lập, không tính Recall nếu chưa có nhãn đầy đủ.
 
 \subsubsection{Tính tái lập và khác biệt môi trường}
 
-Docker Compose khởi động cụm Elasticsearch ba node nhưng bước seed mặc định chỉ nạp fixture \texttt{data/sample.jsonl}. Lần chạy benchmark trên 287\,421 tài liệu được ghi trong artifact riêng, cùng index manifest \texttt{papers-real-v1}; không nên nhầm hai chế độ này với nhau. Số liệu độ trễ cũng phụ thuộc bộ nhớ đệm, tài nguyên Docker, phiên bản phần mềm và cách chạy tải; một lần chạy không đủ để khẳng định hiệu năng ổn định hoặc khả năng chịu tải sản xuất.
+Docker Compose khởi động cụm Elasticsearch ba node nhưng bước seed mặc định chỉ nạp fixture \texttt{data/sample.jsonl}. Báo cáo trước đây ghi nhận lần benchmark trên 287\,421 tài liệu với index \texttt{papers-real-v1}; artifact gốc không có trong ZIP. Benchmark hiện được lưu trong repository là lần chạy demo 30 bài; README hướng dẫn chạy lại trên corpus thực. Không nên nhầm hai chế độ này với nhau. Số liệu độ trễ cũng phụ thuộc bộ nhớ đệm, tài nguyên Docker, phiên bản phần mềm và cách chạy tải; một lần chạy không đủ để khẳng định hiệu năng ổn định hoặc khả năng chịu tải sản xuất.

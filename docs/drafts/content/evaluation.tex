@@ -1,4 +1,6 @@
 \subsection{Môi trường và Kịch bản Thực nghiệm}
+\textbf{Phạm vi kiểm chứng:} các số liệu về corpus 287.421 bài báo dưới đây là kết quả được ghi trong bản báo cáo trước khi cập nhật; file ZIP hiện tại không chứa corpus đầy đủ, manifest gốc hoặc JSON benchmark tương ứng nên chưa thể tái kiểm chứng. Lần chạy mới trên 30 bài mẫu được trình bày riêng ở phần đánh giá độc lập và không được dùng để suy rộng hiệu năng Elasticsearch.
+
 Để kiểm chứng khả năng mở rộng (Scalability) và hiệu năng chịu tải thực tế của hệ thống trên dữ liệu lớn ở trạng thái vận hành ổn định, thực nghiệm được triển khai trên toàn bộ tập dữ liệu arXiv sạch đã lập chỉ mục (sau khi loại bỏ hoàn toàn các bản ghi mẫu thử nghiệm) với quy mô \textbf{287.421 bài báo khoa học} trong điều kiện bộ nhớ đệm đã được làm nóng (\textbf{Warm-cache}). Thông số hạ tầng và kịch bản kiểm thử chi tiết như sau:
 
 \begin{itemize}
@@ -75,7 +77,7 @@ Hai quan sát định lượng rút ra từ lần chạy này: (i) điểm số 
 
 Kết quả cho thấy toàn bộ các vị trí dẫn đầu đều truy xuất đúng các công trình nghiên cứu thuộc chủ đề \textit{Transformer} mà không bị lẫn nhiễu từ các từ gần âm khác. Đáng chú ý, kết quả ở vị trí thứ ba (\textit{Attention-based Contrastive Learning for Winograd Schemas}) nhận mức điểm cao nhờ nhánh ưu tiên khớp chính xác (\texttt{boost: 2}) vì trong phần tóm tắt gốc của bài báo này trên arXiv (\texttt{abs-2109.05108v1}) cũng tồn tại chính lỗi gõ \texttt{"transfomer"}.
 
-\subsection{Đánh giá Hiệu năng và Độ trễ Chịu tải trên Warm-Cache (Latency \& Concurrency)}
+\subsection{Số liệu độ trễ trên corpus đầy đủ được ghi trong báo cáo trước đây (chưa tái kiểm chứng)}
 Dưới áp lực 20 luồng truy vấn đồng thời trên kho dữ liệu 287.421 bài báo khi chỉ mục đã nằm sẵn trong bộ nhớ đệm, hiệu năng hệ thống được phân tách và đo lường công bằng ở hai tầng kiến trúc: \textbf{Engine Latency} (thời gian xử lý thuần túy bên trong nhân Elasticsearch) và \textbf{End-to-End API Latency} (tổng thời gian phản hồi từ lúc client gửi yêu cầu HTTP tới FastAPI, điều phối truy vấn, làm nổi bật từ khóa và trả về JSON).
 
 \begin{table}[h!]
@@ -95,12 +97,7 @@ Boosted (\texttt{title\^{}3})  & End-to-End API Latency (FastAPI) & 165.86 ms & 
 \label{tab:latency_full}
 \end{table}
 
-Từ kết quả thực nghiệm trong Bảng~\ref{tab:latency_full}, hệ thống thể hiện các đặc tính vận hành nổi bật sau:
-\begin{itemize}
-    \item \textbf{Tốc độ xử lý nhanh và ổn định của cụm Elasticsearch (Engine Latency $20\text{--}30\text{ ms}$):} Trên quy mô 287.421 tài liệu thực tế dưới tải đồng thời 20 luồng, thời gian xử lý trung vị (P50) tại nhân Elasticsearch đạt \textbf{30.00 ms} (Baseline) và \textbf{20.00 ms} (Boosted). Ở phân vị P95, độ trễ nhân tìm kiếm duy trì ở mức \textbf{109.00 ms} (Baseline) và giảm xuống còn \textbf{48.00 ms} ở cấu hình Boosted. Cấu trúc chỉ mục đảo (Inverted Index) kết hợp phân chia 3 Primary Shards trên 3 node độc lập và cân bằng tải Round-Robin đã phân tán hiệu quả áp lực truy vấn song song.
-    \item \textbf{Hiệu năng nhất quán giữa Baseline và Boosted trên Warm-Cache:} Khi dữ liệu chỉ mục đã được nạp sẵn vào bộ nhớ đệm hệ điều hành (\textit{OS Filesystem Cache}), độ trễ End-to-End API của hai cấu hình duy trì sự tương đồng cao và không xuất hiện hiện tượng nghẽn I/O đĩa cứng (độ trễ đỉnh được kiểm soát dưới ngưỡng $850\text{ ms}$: \textbf{849.92 ms} ở Baseline và \textbf{825.43 ms} ở Boosted). Tại mức trung vị P50, cấu hình Boosted đạt \textbf{165.86 ms} (nhanh hơn $30.76\text{ ms}$ so với mức \textbf{196.62 ms} của Baseline), và tại P95 đạt \textbf{345.69 ms} so với \textbf{422.58 ms}. Điều này khẳng định việc tăng trọng số trường tiêu đề (\texttt{title\^{}3}) không gây chi phí tính toán phụ trội cho bộ máy chấm điểm BM25.
-    \item \textbf{Chi phí tầng ứng dụng (API Overhead):} Khoảng chênh lệch $\sim 146\text{ ms}$ -- $167\text{ ms}$ ở mức P50 giữa API Latency và Engine Latency xuất phát từ chi phí tuần tự hóa (serialization) các tóm tắt bài báo dài thực tế, tác vụ sinh thẻ định dạng nổi bật (\texttt{highlight}) cho tiêu đề và tóm tắt, cùng chi phí điều phối bất đồng bộ của tiến trình Uvicorn trong môi trường container giới hạn 6 GB RAM. Mức phản hồi dưới $200\text{ ms}$ ở phân vị P50 vẫn đảm bảo tốt trải nghiệm tìm kiếm tương tác trên trình duyệt.
-\end{itemize}
+Các số liệu trong Bảng~\ref{tab:latency_full} được giữ lại để tham khảo lịch sử, nhưng chưa có JSON benchmark gốc trong repository để đối chiếu. Không thể từ một lần chạy kết luận cấu hình Boosted luôn nhanh hơn Baseline, bộ nhớ đệm luôn chứa toàn bộ chỉ mục, hay suy ra chính xác chi phí riêng của tầng API bằng cách trừ hai phân vị. Cần chạy lại trên cùng corpus và môi trường, với cùng bộ truy vấn, sau khi xác nhận API thực sự ở chế độ Elasticsearch.
 
 \begin{figure}[H]
     \centering
@@ -109,43 +106,57 @@ Từ kết quả thực nghiệm trong Bảng~\ref{tab:latency_full}, hệ thố
     \label{fig:latency_chart}
 \end{figure}
 
-\subsection{Đánh giá Chất lượng Truy xuất (Retrieval Effectiveness)}
-Để đánh giá độ nhạy của cơ chế tính điểm xếp hạng trên tập dữ liệu lớn khi chưa có bộ nhãn đánh giá thủ công cho toàn bộ 287.421 bài báo, thực nghiệm áp dụng phương pháp gán nhãn giả định tự động (\textit{Pseudo-relevance Bootstrapping}) lấy Top 5 kết quả từ cấu hình cơ sở (\textit{Baseline}) làm tập tham chiếu chuẩn (trong đó Top 1 nhận mức liên quan $2$, Top 2--5 nhận mức liên quan $1$) và đối chiếu sự dịch chuyển thứ hạng khi kích hoạt trọng số tiêu đề \texttt{title\^{}3} (\textit{Boosted}) tại ngưỡng $K=10$.
+\subsection{Đánh giá độc lập trên tập mẫu (Retrieval Effectiveness)}
+Phương pháp cũ lấy Top-5 của Baseline làm nhãn giả lập: Top-1 được gán 2 và Top-2--5 được gán 1. Cách này chỉ đo sự trùng khớp với thứ hạng Baseline, không đo mức độ liên quan thực tế; vì vậy không sử dụng các giá trị Precision, MRR và NDCG cũ để kết luận chất lượng truy hồi.
 
-\begin{table}[h!]
-\centering
-\begin{tabularx}{\textwidth}{l c c c c}
-\toprule
-\textbf{Cấu hình xếp hạng} & \textbf{Tỷ lệ lấp đầy} & \textbf{Mean P@10} & \textbf{Mean MRR@10} & \textbf{Mean NDCG@10} \\
-\midrule
-Baseline (\texttt{title\^{}1}) & 100\% (25/25) & 0.5000 & 1.0000 & 1.0000 \\
-Boosted (\texttt{title\^{}3})  & 100\% (25/25) & 0.1880 & 0.4800 & 0.2979 \\
-\bottomrule
-\end{tabularx}
-\caption{Kết quả truy xuất và mức độ dịch chuyển xếp hạng giữa Baseline và Boosted ($K=10$)}
-\label{tab:ir_full}
-\end{table}
-
-Phân tích kết quả từ Bảng~\ref{tab:ir_full} cho thấy các đặc điểm quan trọng của thuật toán xếp hạng:
+Bộ truy vấn mới gồm 20 truy vấn có mô tả ý định tìm kiếm (\texttt{evaluation/queries.json}) thuộc các chủ đề truy hồi thông tin, học máy, thị giác máy tính, xử lý ngôn ngữ, tính toán phân tán, tối ưu hóa và vật lý. Toàn bộ 30 bài mẫu trong \texttt{data/sample.jsonl} được đánh giá cho từng truy vấn, tạo thành 600 cặp truy vấn--tài liệu trong \texttt{evaluation/relevance\_labels.csv}. Nhãn được mô hình ngôn ngữ gán dựa trên tiêu đề và tóm tắt trước khi chạy tìm kiếm (\texttt{llm-content-review}), không dựa vào điểm hoặc thứ hạng của Baseline hay Boosted. Đây là nhãn đánh giá nội dung do AI hỗ trợ, chưa được chuyên gia con người thẩm định.
 \begin{itemize}
-    \item \textbf{Độ phủ từ vựng đạt 100\% trên toàn bộ 25 truy vấn:} Trên kho dữ liệu 287.421 bài báo thực tế, cả hai cấu hình đều tìm thấy và trả về trọn vẹn 10 ứng viên phù hợp nhất (\texttt{returned = 10}) cho 100\% truy vấn trải dài từ Trí tuệ nhân tạo, Thị giác máy tính đến Vật lý lượng tử và Thiên văn học.
-    \item \textbf{Tác động tái xếp hạng (Re-ranking Impact) của trọng số \texttt{title\^{}3}:} Khi đối chiếu với tập tham chiếu Baseline (đạt mức chuẩn tuyệt đối $\text{Mean P@10}=0.5000$, $\text{Mean MRR@10}=1.0000$, và $\text{Mean NDCG@10}=1.0000$ trên cả 25 truy vấn), cấu hình \textit{Boosted} ghi nhận mức trùng khớp trung bình $\text{Mean P@10} = 0.1880$ (tương đương 37.6\% tài liệu Top-5 của Baseline được giữ lại trong Top-10 của Boosted), $\text{Mean MRR@10} = 0.4800$ và $\text{Mean NDCG@10} = 0.2979$.
-    \item \textbf{Phân hóa hành vi theo đặc thù từ khóa:}
-    \begin{itemize}
-        \item Nhóm truy vấn thuật ngữ đặc thù như \texttt{q09} (\textit{"language models"}), \texttt{q17} (\textit{"distributed training"}), và \texttt{q24} (\textit{"gradient"}) duy trì sự đồng thuận tuyệt đối giữa hai chế độ ($\text{P@10} = 0.50$, $\text{MRR@10} = 1.00$, $\text{NDCG@10} = 1.00$), chứng tỏ các bài báo cốt lõi đều chứa từ khóa ngay trong tiêu đề lẫn phần tóm tắt.
-        \item Nhóm truy vấn khái niệm rộng hoặc đa ngành như \texttt{q06} (\textit{"vision transformers"}), \texttt{q12} (\textit{"graph neural networks"}), và \texttt{q15} (\textit{"uncertainty"}) có sự thay đổi hoàn toàn danh sách Top-10 ($\text{P@10} = 0.0$). Nguyên nhân là do hệ số nhân \texttt{title\^{}3} đã đẩy mạnh các bài báo có tiêu đề ngắn gọn chứa chính xác cụm từ khóa lên đầu bảng, thay thế các bài báo có tiêu đề dài hoặc chỉ nhắc nhiều lần tới thuật ngữ trong phần tóm tắt.
-    \end{itemize}
+    \item Mức 0: không liên quan đến ý định truy vấn.
+    \item Mức 1: liên quan một phần, có phương pháp, nhiệm vụ hoặc thành phần hữu ích cho ý định truy vấn.
+    \item Mức 2: trực tiếp giải quyết chủ đề của truy vấn.
 \end{itemize}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth]{figures/ir_metrics.png}
-    \caption{So sánh chỉ số xếp hạng \& độ dịch chuyển thứ hạng}
-    \label{fig:ir_metrics_chart}
-\end{figure}
+Lần chạy mới sử dụng FastAPI/Uvicorn qua HTTP cục bộ, chế độ \texttt{demo}, Linux sandbox, 5 CPU logic, không chạy Docker hoặc Elasticsearch. Môi trường thiếu thư viện Elasticsearch nên sử dụng một cơ chế bảo vệ import bên ngoài repository, không giả lập kết quả tìm kiếm. Mỗi cấu hình chạy 500 yêu cầu đo, concurrency 20, 50 yêu cầu warm-up và ba lượt priming trên cả hai cấu hình, với $K=10$. Bộ nhãn phủ đủ 30 ID tài liệu cho mỗi truy vấn; evaluator xác nhận điều này từ API trước khi tính Recall. Tất cả số đo và metric được lưu tại \texttt{evaluation/results/benchmark\_demo.json}.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{X c c c c}
+\toprule
+\textbf{Cấu hình} & \textbf{P@10} & \textbf{Recall@10} & \textbf{MRR@10} & \textbf{NDCG@10} \\
+\midrule
+Baseline & 0.1500 & 0.5742 & 1.0000 & 0.7993 \\
+Boosted & 0.1500 & 0.5742 & 1.0000 & 0.7993 \\
+\bottomrule
+\end{tabularx}
+\caption{Chỉ số truy hồi trung bình trên 20 truy vấn và 30 bài mẫu, nhãn nội dung độc lập với thứ hạng}
+\label{tab:ir_demo_independent}
+\end{table}
+
+Hai cấu hình cho cùng các chỉ số trên bộ mẫu. P@10 thấp do hệ thống thường trả về ít hơn 10 tài liệu trong corpus nhỏ, trong khi mẫu số vẫn là 10. MRR@10 bằng 1 cho thấy mỗi truy vấn đều có tài liệu được đánh giá liên quan ở vị trí đầu; Recall@10 thấp hơn 1 vì còn tài liệu liên quan không được truy xuất. Kết quả này chỉ kiểm chứng quy trình đánh giá trên fixture và không chứng minh Baseline hay Boosted tốt hơn trên kho dữ liệu arXiv đầy đủ.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{X c c c c}
+\toprule
+\textbf{Cấu hình} & \textbf{P50 (ms)} & \textbf{P95 (ms)} & \textbf{Max (ms)} & \textbf{Req/s} \\
+\midrule
+Baseline & 15.50 & 30.02 & 58.77 & 1131.21 \\
+Boosted & 15.08 & 32.55 & 49.21 & 1116.69 \\
+\bottomrule
+\end{tabularx}
+\caption{Độ trễ HTTP thực đo của API ở chế độ demo, không phải độ trễ Elasticsearch}
+\label{tab:latency_demo_independent}
+\end{table}
+
+Độ trễ được đo ở phía client từ khi bắt đầu yêu cầu đến khi đọc và giải mã JSON. Thông lượng được tính bằng số yêu cầu thành công chia cho thời gian đo. Trường \texttt{engine\_latency\_ms} được lưu là null vì demo không đo thời gian Elasticsearch. Một lần chạy không đủ để khẳng định khác biệt hiệu năng giữa hai cấu hình.
+
+\subsection{Quy trình đánh giá trên corpus đầy đủ}
+README hướng dẫn nạp corpus thực vào index riêng, cấu hình API và Kibana cùng index, kiểm tra số tài liệu trước khi đánh giá. Có thể chạy chế độ \texttt{--latency-only} để đo tải mà không cần nhãn. Để đánh giá chất lượng, script \texttt{make\_fixture\_labels.py} lấy hợp của Top-10 Baseline và Top-10 Boosted cho mỗi truy vấn, khử trùng lặp, bỏ thứ hạng và điểm số rồi xuất tối đa 400 cặp chưa có nhãn. Người đánh giá đọc nội dung và ý định để gán mức 0/1/2, tên người đánh giá và lý do. Script không tự sinh nhãn và không ghi đè bộ nhãn hiện có.
+
+Evaluator từ chối nhãn giả lập, nhãn chưa điền và tài liệu Top-$K$ chưa được đánh giá. Khi dùng pool, Recall@10 được để null do chưa có nhãn đầy đủ trên toàn corpus; NDCG@10 chỉ dùng thứ hạng lý tưởng trong tập đã đánh giá. Chưa có kết quả đo mới trên 287.421 bài báo vì thiếu dữ liệu và môi trường Elasticsearch trong lần kiểm tra hiện tại.
 
 \subsection{Quản trị Giám sát và Hướng Cải tiến}
-Hệ thống tích hợp thành công Kibana Dashboard (\textit{Paper Atlas $\cdot$ Corpus overview}), cho phép trực quan hóa phân bố toàn bộ 287.421 bài báo theo từng mã danh mục (\texttt{category\_code}), phân bố độ dài tóm tắt và xu hướng xuất bản theo thời gian.
+Kibana Dashboard (\textit{Paper Atlas $\cdot$ Corpus overview}) gồm sáu panel. Lỗi First authors được sửa từ \texttt{first\_author.keyword} thành \texttt{first\_author.raw} đúng theo mapping và đã tái tạo \texttt{dashboard.ndjson}. Kiểm thử tĩnh xác nhận trường keyword và saved object khớp nhau; cần kiểm chứng giao diện trực tiếp sau khi khởi động Kibana. Ảnh dưới đây là ảnh lịch sử từ bản báo cáo trước, không phải ảnh chụp sau khi sửa lỗi.
 
 \begin{figure}[H]
     \centering
@@ -154,9 +165,9 @@ Hệ thống tích hợp thành công Kibana Dashboard (\textit{Paper Atlas $\cd
     \label{fig:kibana}
 \end{figure}
 
-Dựa trên các kết quả đo lường thực tế, nhóm phát triển đề xuất ba hướng cải tiến trọng tâm trong tương lai:
+Nhóm đề xuất ba hướng cải tiến trọng tâm tiếp theo:
 \begin{itemize}
-    \item \textbf{Xây dựng bộ nhãn chuẩn có sự thẩm định (Human / LLM-as-a-Judge Ground Truth):} Thực hiện gom nhóm (\textit{Pooling}) Top-20 kết quả từ cả hai cấu hình Baseline và Boosted và sử dụng chuyên gia miền hoặc mô hình ngôn ngữ lớn để gán nhãn độc lập, giúp đánh giá khách quan xem cấu hình \texttt{title\^{}3} cải thiện chất lượng thực tế bao nhiêu phần trăm so với Baseline.
+    \item \textbf{Xây dựng bộ nhãn chuẩn có sự thẩm định (Human / LLM-as-a-Judge Ground Truth):} Thẩm định nhãn fixture và hoàn thành gán nhãn độc lập cho pool Top-10 của cả Baseline và Boosted trên corpus thực; chạy lại benchmark để xác định ảnh hưởng của trọng số \texttt{title\^{}3}.
     \item \textbf{Triển khai Tìm kiếm Lai (Hybrid Search):} Bổ sung trường \texttt{dense\_vector} sử dụng mô hình nhúng chuyên biệt cho văn bản khoa học (như \textit{SPECTER2} hoặc \textit{SciBERT}) kết hợp thuật toán hợp nhất thứ hạng \textit{Reciprocal Rank Fusion (RRF)} để hỗ trợ truy vấn ngữ nghĩa tự nhiên.
     \item \textbf{Tối ưu hóa tầng phục vụ API:} Triển khai FastAPI với mô hình đa tiến trình (\texttt{Gunicorn + Uvicorn workers}) nhằm giảm chi phí tuần tự hóa JSON, kéo độ trễ End-to-End API tiệm cận gần hơn với tốc độ xử lý 20--30 ms của nhân Elasticsearch.
 \end{itemize}

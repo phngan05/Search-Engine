@@ -80,7 +80,10 @@ arxiv-search-engine/
 ├── evaluation/
 │   ├── evaluate.py
 │   ├── demo_snapshot.py
-│   └── make_fixture_labels.py
+│   ├── make_fixture_labels.py
+│   ├── queries.json
+│   ├── relevance_labels.csv
+│   └── results/benchmark_demo.json
 ├── .env.example
 ├── requirements.txt
 ├── .gitignore
@@ -159,28 +162,65 @@ environment and run `python -m jupyterlab` from the repository root. Open
 its CSV and JSONL paths if they differ from the commands above. Leave
 `MEASURE_PREPROCESSING` disabled to reuse the existing JSONL and manifest.
 
-#### Index the Processed Dataset
+#### Index the Full Dataset and Switch the Application to It
 
-Choose an unused index name. The following example requires HTTP 404 from the
-target index before running the indexer. Replace the example name on subsequent
-runs.
+`docker compose up -d` alone only seeds the 30 demo papers into `papers-v1`.
+Keep the demo index separate from the full index. First obtain and preprocess the
+Kaggle CSV as above (or reuse your existing `data/processed/arxiv_clean.jsonl`).
+The Compose service is named `pipeline` and its profile is `tools`.
+
+From the repository root, start the cluster, verify that the target index is unused
+(HTTP 404), and ingest the actual processed file:
 
 ```bash
-index=papers-real-check-v1
-url=http://localhost:9200
-if [ "$(curl -sS -o /dev/null -w '%{http_code}' -I "$url/$index")" = 404 ]; then
-  python -m data_pipeline.src.index data/processed/arxiv_clean.jsonl --url "$url" --index "$index" &&
-    curl -fsS "$url/$index/_count"
-else
-  echo "Start Elasticsearch and select an index that returns HTTP 404." >&2
-fi
+docker compose up -d --wait es01 es02 es03
+curl -I http://localhost:9200/papers-real-v1
+docker compose --profile tools run --rm --build pipeline data_pipeline.src.index data/processed/arxiv_clean.jsonl --index papers-real-v1
+curl -fsS http://localhost:9200/papers-real-v1/_count
 ```
 
-For a complete load into the new index, `_count` should equal `output` in
-`arxiv_clean.manifest.json` and both `succeeded` and `index_count` in
-`arxiv_clean.index-manifest.json`. The indexing manifest should report `failed`
-as zero. The check index is independent of the index configured for the
-application and the demo seed service.
+**Only run the ingestion command if the HEAD request returns 404.** If the name
+already exists, choose a new index name and use it consistently below; this avoids
+mixing datasets. The pipeline writes its manifests to the mounted `data/` folder.
+Check that `_count`, preprocessing manifest `output`, and indexing manifest
+`succeeded` and `index_count` all agree (287,421 for the group's original dataset),
+and that `failed` is zero. Do not use `--recreate` unless you intend to delete the
+target index.
+
+Then point both the API and Kibana at the full index. On Bash:
+
+```bash
+ELASTICSEARCH_INDEX=papers-real-v1 docker compose up -d --build
+ELASTICSEARCH_INDEX=papers-real-v1 docker compose run --rm dashboard-init
+curl -fsS http://localhost:8000/health
+curl -fsS http://localhost:8000/categories
+```
+
+On Windows PowerShell, use:
+
+```powershell
+$env:ELASTICSEARCH_INDEX = "papers-real-v1"
+docker compose up -d --build
+docker compose run --rm dashboard-init
+Invoke-RestMethod http://localhost:8000/health
+Invoke-RestMethod http://localhost:8000/categories
+```
+
+The API must report `mode=elasticsearch` and `total_papers=287421` for the
+original full dataset. If the downloaded dataset has changed, verify its manifest
+and use the actual document count rather than assuming 287,421. Set the same
+`ELASTICSEARCH_INDEX` in your `.env` (or shell) for later Compose commands.
+The seed service still writes only to `papers-v1`; it does not pollute the full index.
+Kibana is at http://localhost:5601. Set the dashboard time range to include the
+publication dates if panels appear empty. The First authors panel aggregates
+`first_author.raw`, matching the mapping. To regenerate the checked-in saved objects:
+
+```bash
+python elasticsearch/kibana/generate.py
+```
+
+The dashboard initializer regenerates the saved objects for the configured index
+and imports with overwrite enabled, so changing the index does not require editing NDJSON manually.
 
 ---
 
@@ -234,6 +274,83 @@ python -m evaluation.demo_snapshot --index papers-real-v1
 It prints the `_analyze` token stream of both analyzers, the baseline-vs-boosted
 Top-5 for `vision transformers`, and the fuzzy `transfomer` comparison before and
 after tuning, then writes `evaluation/results/demo_snapshot.json`.
+
+#### Independent Relevance Evaluation and Benchmark
+
+Run from the repository root after installing `requirements.txt`. The benchmark
+uses 20 explicit query intents in `evaluation/queries.json` and compares Baseline
+and Boosted at K=10. The checked-in `evaluation/relevance_labels.csv` contains all
+600 query/document pairs for the 30 synthetic demo papers. The grades were assigned
+by an LLM reading the fixture titles and summaries **before querying the engine**
+(`assessor=llm-content-review`), not by a human annotator and not from ranks:
+
+- 0: does not substantively address the intent.
+- 1: partially relevant (related method, task or component useful to the intent).
+- 2: directly addresses the intent.
+
+These judgments need human review before treating them as authoritative. They are
+exhaustive only for the demo corpus. P@10 uses a fixed denominator of 10 even when
+fewer results exist. Recall is only emitted for verified exhaustive judgments with
+at least one relevant document; NDCG uses the ideal ranking over available labels.
+The evaluator rejects incomplete grades, duplicate labels, pseudo-relevance
+assessors and any unjudged retrieved top-K document.
+
+**Smoke/fixture benchmark (30 papers).** Start the demo API in a separate terminal:
+
+```bash
+python -m uvicorn backend.app.main:app --port 8000
+```
+
+Set `SEARCH_MODE=demo` before running that command (`export SEARCH_MODE=demo` on
+Bash or `$env:SEARCH_MODE = "demo"` on PowerShell). Alternatively use the actual
+Elasticsearch demo index via Compose; in that case change `--expect-mode demo`
+to `--expect-mode elasticsearch` and write to a different output file.
+
+```bash
+python -m evaluation.evaluate --expect-mode demo --expect-corpus-count 30 --complete-judgments --output evaluation/results/benchmark_demo.json --corpus-note "30 synthetic fixture papers" --hardware-note "Local FastAPI demo API"
+```
+
+The committed result `evaluation/results/benchmark_demo.json` was measured over
+local HTTP on the supplied fixture (500 requests per ranking, concurrency 20,
+50 warm-up requests per ranking, plus three priming passes). It is **not** a
+Docker/Elasticsearch or full-corpus benchmark. The sandbox lacked the Elasticsearch
+client, so an import-only guard was used outside the repository; the real demo
+service and API handled all requests. `engine_latency_ms` is null in demo mode
+because the demo service does not time an Elasticsearch engine.
+
+**Full-corpus benchmark (original 287,421 papers).** Once the application is
+using the full index (see step 3), first measure latency without requiring labels:
+
+```bash
+python -m evaluation.evaluate --expect-mode elasticsearch --expect-corpus-count 287421 --latency-only --output evaluation/results/benchmark_full_latency.json --corpus-note "Full arXiv corpus" --hardware-note "Docker three-node Elasticsearch cluster; record actual CPU and RAM"
+```
+
+To evaluate ranking quality independently, export the union of top 10 from both
+ranking modes for every query. This writes at most 400 query/document pairs with
+blank grades and no ranks or scores. The filename intentionally differs from the
+demo labels; existing files are never overwritten.
+
+```bash
+python -m evaluation.make_fixture_labels --depth 10 --output evaluation/relevance_labels_full.csv
+```
+
+Review each row's `intent`, `title` and `summary`; enter 0/1/2 in `relevant`, the
+actual annotator in `assessor` and a content-based explanation in `criterion`.
+Do not use the ranks or scores as ground truth. Once all candidates are judged:
+
+```bash
+python -m evaluation.evaluate --labels evaluation/relevance_labels_full.csv --expect-mode elasticsearch --expect-corpus-count 287421 --output evaluation/results/benchmark_full.json --corpus-note "Full arXiv corpus; independently assessed pooled top 10" --hardware-note "Docker three-node Elasticsearch cluster; record actual CPU and RAM"
+```
+
+Full-corpus Recall@10 remains null because the pool is not an exhaustive set of
+relevant papers. Pooled NDCG@10 is relative to the judged pool. If the index or
+ranking changes, re-pool and assess any new documents before rerunning. The
+benchmark saves the detected mode/count, SHA-256 hashes of inputs, actual warmup
+count, assessor identifiers, per-query metrics, HTTP p50/p95/max, Elasticsearch
+latency (only in Elasticsearch mode) and throughput. For latency-only runs all
+quality metrics are null. Adjust the expected count and hardware note if needed.
+Results and labels for the full corpus are not committed until actually measured
+and assessed; do not copy the demo result into a full-corpus filename.
 
 ---
 

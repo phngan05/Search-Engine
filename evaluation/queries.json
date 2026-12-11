@@ -1,0 +1,102 @@
+[
+  {
+    "id": "q01",
+    "q": "neural retrieval",
+    "intent": "Neural retrieval methods for finding scholarly papers."
+  },
+  {
+    "id": "q02",
+    "q": "citation analysis",
+    "intent": "Analysis of citations for ranking scientific literature."
+  },
+  {
+    "id": "q03",
+    "q": "BM25",
+    "intent": "BM25 scoring and its use in retrieval/ranking."
+  },
+  {
+    "id": "q04",
+    "q": "query expansion",
+    "intent": "Expanding search queries to improve scholarly retrieval."
+  },
+  {
+    "id": "q05",
+    "q": "vision transformers",
+    "intent": "Vision transformer architectures applied to image understanding."
+  },
+  {
+    "id": "q06",
+    "q": "object detection",
+    "intent": "Machine learning methods that detect objects in images."
+  },
+  {
+    "id": "q07",
+    "q": "image classification",
+    "intent": "Machine learning methods for classifying images."
+  },
+  {
+    "id": "q08",
+    "q": "language models",
+    "intent": "Applications or methods using language models."
+  },
+  {
+    "id": "q09",
+    "q": "retrieval augmented generation",
+    "intent": "Retrieval-augmented generation grounded in external documents."
+  },
+  {
+    "id": "q10",
+    "q": "text summarization",
+    "intent": "Automatic summarization of text or documents."
+  },
+  {
+    "id": "q11",
+    "q": "graph neural networks",
+    "intent": "Graph neural network methods and their applications."
+  },
+  {
+    "id": "q12",
+    "q": "federated learning",
+    "intent": "Distributed training across clients without centralized data."
+  },
+  {
+    "id": "q13",
+    "q": "uncertainty",
+    "intent": "Methods that estimate or model uncertainty in predictions or observations."
+  },
+  {
+    "id": "q14",
+    "q": "Bayesian optimization",
+    "intent": "Bayesian optimization for selecting experiments or decisions."
+  },
+  {
+    "id": "q15",
+    "q": "distributed training",
+    "intent": "Training neural or machine learning models across distributed resources."
+  },
+  {
+    "id": "q16",
+    "q": "streaming pipelines",
+    "intent": "Streaming data processing pipelines for research data."
+  },
+  {
+    "id": "q17",
+    "q": "quantum computing",
+    "intent": "Computational algorithms or quantum methods for physics simulation."
+  },
+  {
+    "id": "q18",
+    "q": "exoplanets",
+    "intent": "Studies of planets orbiting stars outside the solar system."
+  },
+  {
+    "id": "q19",
+    "q": "convex optimization",
+    "intent": "Optimization methods for convex constrained problems."
+  },
+  {
+    "id": "q20",
+    "q": "gradient methods",
+    "intent": "Gradient-based methods for optimizing machine learning models."
+  }
+]

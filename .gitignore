@@ -18,6 +18,10 @@ data/processed/*
 
 !elasticsearch/mappings/*.json
 !elasticsearch/kibana/*.json
+!evaluation/queries.json
+!evaluation/relevance_labels.csv
+!evaluation/relevance_labels_full.csv
+!evaluation/results/benchmark_*.json
 
 
 esdata/
