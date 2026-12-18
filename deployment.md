@@ -24,9 +24,16 @@ Kibana are provided by Elastic Cloud, not by the local Docker Compose cluster.
   ignored `.env` file. Never commit `.env`, paste credentials into source code,
   or add an API key to a `NEXT_PUBLIC_*` variable.
 
+<<<<<<< HEAD
 For the Render service, set **Root Directory** to `backend`. Render then uses
 `backend/` as the Docker build context, where both `Dockerfile` and the
 backend-specific `requirements.txt` are located.
+=======
+The repository root is the directory containing `requirements.txt`,
+`docker-compose.yml`, `backend/`, and `frontend/`. Render must build from that
+root because `backend/Dockerfile` copies files from both the root and
+`backend/`.
+>>>>>>> 6a4632ceee6680366110b206849fc69d66c123ba
 
 ## 2. Create the Elastic Cloud deployment and API keys
 
@@ -51,7 +58,11 @@ backend-specific `requirements.txt` are located.
          "cluster": [],
          "indices": [
            {
+<<<<<<< HEAD
              "names": ["paper-real-v1"],
+=======
+             "names": ["papers-v1"],
+>>>>>>> 6a4632ceee6680366110b206849fc69d66c123ba
              "privileges": ["read", "view_index_metadata"]
            }
          ]
@@ -72,7 +83,11 @@ backend-specific `requirements.txt` are located.
          "cluster": [],
          "indices": [
            {
+<<<<<<< HEAD
              "names": ["paper-real-v1"],
+=======
+             "names": ["papers-v1"],
+>>>>>>> 6a4632ceee6680366110b206849fc69d66c123ba
              "privileges": [
                "create_index",
                "index",
@@ -95,11 +110,19 @@ backend-specific `requirements.txt` are located.
 
 ## 3. Prepare the local environment
 
+<<<<<<< HEAD
 From the repository root, copy [.env.example](./.env.example) to `.env` and fill
 in the Elasticsearch endpoint, index name, and the **ingestion** API key:
 
 ```powershell
 Copy-Item .\.env.example .\.env
+=======
+From the repository root, copy [env.example](./env.example) to `.env` and fill
+in the Elasticsearch endpoint, index name, and the **ingestion** API key:
+
+```powershell
+Copy-Item .\env.example .\.env
+>>>>>>> 6a4632ceee6680366110b206849fc69d66c123ba
 ```
 
 Set these values in `.env` before running the indexer:
@@ -107,12 +130,20 @@ Set these values in `.env` before running the indexer:
 ```dotenv
 ELASTICSEARCH_URL=https://your-deployment.es.region.cloud.es.io
 ELASTICSEARCH_API_KEY=your_encoded_ingest_api_key
+<<<<<<< HEAD
 ELASTICSEARCH_INDEX=paper-real-v1
+=======
+ELASTICSEARCH_INDEX=papers-v1
+>>>>>>> 6a4632ceee6680366110b206849fc69d66c123ba
 SEARCH_MODE=elasticsearch
 ```
 
 `.env` is ignored by Git. The backend settings and data indexer load it from the
+<<<<<<< HEAD
 repository root. `.env.example` contains placeholders only; it is not loaded
+=======
+repository root. `env.example` contains placeholders only; it is not loaded
+>>>>>>> 6a4632ceee6680366110b206849fc69d66c123ba
 automatically by Vercel or Render.
 
 ## 4. Prepare and index the corpus
@@ -150,8 +181,13 @@ before loading it again.
 In Kibana **Dev Tools**, verify the index and document count:
 
 ```http
+<<<<<<< HEAD
 GET paper-real-v1/_count
 GET paper-real-v1/_mapping
+=======
+GET papers-v1/_count
+GET papers-v1/_mapping
+>>>>>>> 6a4632ceee6680366110b206849fc69d66c123ba
 ```
 
 The count should match `output` in `data/processed/arxiv_clean.manifest.json`
@@ -172,8 +208,13 @@ open the dashboard. The dashboard is optional for API/frontend operation.
 Create a **Web Service** in Render and connect this repository:
 
 1. Choose the branch to deploy and select the **Docker** runtime.
+<<<<<<< HEAD
 2. Set **Root Directory** to `backend`.
 3. Set **Dockerfile Path** to `Dockerfile`.
+=======
+2. Leave **Root Directory** empty (repository root).
+3. Set **Dockerfile Path** to `backend/Dockerfile`.
+>>>>>>> 6a4632ceee6680366110b206849fc69d66c123ba
 4. Set the health check path to `/health`.
 5. Add the environment variables below in Render. Use the **read-only**
    `paper-atlas-render` key, not the ingestion key:
@@ -182,7 +223,11 @@ Create a **Web Service** in Render and connect this repository:
    | --- | --- |
    | `ELASTICSEARCH_URL` | Elastic Cloud Elasticsearch endpoint (`https://...`) |
    | `ELASTICSEARCH_API_KEY` | Encoded read-only API key |
+<<<<<<< HEAD
    | `ELASTICSEARCH_INDEX` | The index loaded in the previous step: `paper-real-v1` |
+=======
+   | `ELASTICSEARCH_INDEX` | The index loaded in the previous step, e.g. `papers-v1` |
+>>>>>>> 6a4632ceee6680366110b206849fc69d66c123ba
    | `SEARCH_MODE` | `elasticsearch` |
    | `CORS_ORIGINS` | Your Vercel production origin, e.g. `https://your-project.vercel.app` |
 
@@ -243,7 +288,11 @@ Elasticsearch URL and credentials must remain server-side.
 | --- | --- | --- |
 | `ELASTICSEARCH_URL` | Render and local indexer | HTTPS endpoint for Elasticsearch Cloud |
 | `ELASTICSEARCH_API_KEY` | Render and local indexer | Encoded API key; use a read-only key on Render and an ingest key locally |
+<<<<<<< HEAD
 | `ELASTICSEARCH_INDEX` | Render and local indexer | Index to query or load: `paper-real-v1` |
+=======
+| `ELASTICSEARCH_INDEX` | Render and local indexer | Index to query or load; default is `papers-v1` |
+>>>>>>> 6a4632ceee6680366110b206849fc69d66c123ba
 | `SEARCH_MODE` | Render | Set to `elasticsearch`; `demo` is only for local fixture mode |
 | `CORS_ORIGINS` | Render | Comma-separated allowed browser origins |
 | `API_URL` | Vercel | Render URL used by the server-side Next.js proxy |
@@ -263,9 +312,14 @@ for the optional integration tests and is not required in production.
   privileges for the configured index.
 - **Vercel `/api/*` returns 503:** confirm `API_URL` is set in the active Vercel
   environment, points to the Render service root, and has no trailing slash.
+<<<<<<< HEAD
 - **Render deploy cannot bind its port:** ensure the service uses
   `backend/Dockerfile` with **Root Directory** set to `backend`; it binds
   Uvicorn to Render's `PORT`.
+=======
+- **Render deploy cannot bind its port:** ensure the service uses the current
+  `backend/Dockerfile`, which binds Uvicorn to Render's `PORT`.
+>>>>>>> 6a4632ceee6680366110b206849fc69d66c123ba
 - **First request is slow:** a Render plan that sleeps while idle may have a
   cold-start delay. Choose an always-on plan if the application requires
   predictable response latency.
