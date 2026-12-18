@@ -26,6 +26,19 @@ def test_empty_url_is_rejected():
         ElasticSearchService(Settings(elasticsearch_url=" , ", _env_file=None))
 
 
+def test_api_key_is_passed_to_elasticsearch_client(monkeypatch):
+    calls = {}
+
+    class Client:
+        def __init__(self, **kwargs):
+            calls.update(kwargs)
+
+    monkeypatch.setattr("backend.app.services.search.AsyncElasticsearch", Client)
+    ElasticSearchService(Settings(elasticsearch_api_key="encoded-key", _env_file=None))
+
+    assert calls["api_key"] == "encoded-key"
+
+
 @pytest.mark.parametrize("error", [ESConnectionError("node down"), ConnectionTimeout("slow node")])
 def test_transport_failures_become_search_unavailable(fake_es, error):
     service = service_with(fake_es(search=error))

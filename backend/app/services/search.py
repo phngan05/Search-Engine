@@ -50,8 +50,10 @@ class ElasticSearchService:
         hosts = settings.elasticsearch_hosts
         if not hosts:
             raise ValueError("At least one Elasticsearch URL must be configured")
+        api_key = settings.elasticsearch_api_key.get_secret_value() if settings.elasticsearch_api_key else None
         self.es = client or AsyncElasticsearch(
             hosts=hosts,
+            api_key=api_key or None,
             request_timeout=settings.request_timeout,
             max_retries=settings.elasticsearch_max_retries,
             retry_on_timeout=True,

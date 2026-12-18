@@ -51,13 +51,14 @@ def bulk_batch(client, index, papers, retries=4):
     return succeeded, failures
 
 
-def ingest(path, url, index, batch_size=500, recreate=False):
+def ingest(path, url, index, batch_size=500, recreate=False, api_key=None):
     if batch_size < 1:
         raise ValueError("batch_size must be positive")
     mapping = Path(__file__).resolve().parents[2] / "elasticsearch" / "mappings" / "paper_index.json"
     stats = {"input": 0, "succeeded": 0, "failed": 0, "index": index}
     failures = []
-    with httpx.Client(base_url=url, timeout=60) as client:
+    headers = {"Authorization": f"ApiKey {api_key}"} if api_key else None
+    with httpx.Client(base_url=url, timeout=60, headers=headers) as client:
         exists = client.head(f"/{index}")
         if exists.status_code != 404:
             exists.raise_for_status()
@@ -103,7 +104,8 @@ def main():
     parser.add_argument("--batch-size", type=int, default=500)
     parser.add_argument("--recreate", action="store_true")
     args = parser.parse_args()
-    stats = ingest(args.input, args.url, args.index, args.batch_size, args.recreate)
+    api_key = settings.elasticsearch_api_key.get_secret_value() if settings.elasticsearch_api_key else None
+    stats = ingest(args.input, args.url, args.index, args.batch_size, args.recreate, api_key)
     print(json.dumps(stats, indent=2))
     if stats["failed"]:
         raise SystemExit(1)

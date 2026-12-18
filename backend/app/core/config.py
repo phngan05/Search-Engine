@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parents[3] / ".env", extra="ignore")
     # Comma-separated list of cluster nodes, e.g. "http://es01:9200,http://es02:9200".
     elasticsearch_url: str = "http://localhost:9200"
+    elasticsearch_api_key: SecretStr | None = None
     elasticsearch_index: str = "papers-v1"
     request_timeout: float = Field(default=10, gt=0)
     # Extra attempts on another node after a connection error, timeout or 429/502/503/504.

@@ -7,8 +7,9 @@ from data_pipeline.src import index
 
 
 class FakeClient:
-    def __init__(self, base_url, timeout):
+    def __init__(self, base_url, timeout, headers=None):
         self.calls = []
+        self.headers = headers
 
     def __enter__(self):
         return self
@@ -46,13 +47,17 @@ class FakeClient:
 
 def test_recreate_replaces_index_and_ingests_fixture(tmp_path, monkeypatch):
     fake_client = FakeClient("http://elasticsearch", timeout=60)
-    monkeypatch.setattr(index.httpx, "Client", lambda **kwargs: fake_client)
+    def fake_http_client(**kwargs):
+        fake_client.headers = kwargs.get("headers")
+        return fake_client
+    monkeypatch.setattr(index.httpx, "Client", fake_http_client)
     fixture = Path(__file__).resolve().parents[2] / "data" / "sample.jsonl"
     input_path = tmp_path / "papers.jsonl"
     input_path.write_bytes(fixture.read_bytes())
 
-    stats = index.ingest(input_path, "http://elasticsearch", "papers-v1", recreate=True)
+    stats = index.ingest(input_path, "http://elasticsearch", "papers-v1", recreate=True, api_key="encoded-key")
 
+    assert fake_client.headers == {"Authorization": "ApiKey encoded-key"}
     assert fake_client.calls[:3] == [
         ("HEAD", "/papers-v1"),
         ("DELETE", "/papers-v1"),
